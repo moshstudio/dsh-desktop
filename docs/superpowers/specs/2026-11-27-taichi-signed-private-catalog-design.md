@@ -1,7 +1,7 @@
 # 太极私有目录前端合并与签名安装设计
 
 日期：2026-11-27  
-状态：已实现（2026-11-27；构建时注入 `TAICHI_PRIVATE_CATALOG_URL`、单条 Ed25519 签名、Host 不拉私有后端；验收对照见 `.superpowers/sdd/2026-11-27-taichi-signed-private-catalog/task-6-report.md`）
+状态：已实现（2026-11-27；构建时注入 `TAICHI_PRIVATE_CATALOG_URL`、单条 Ed25519 签名、Host 不拉私有后端；实现验收对照见下文「实现验收对照」）
 
 ## 背景
 
@@ -164,6 +164,23 @@
 8. 未注入 URL 的构建：无额外私有请求，行为回归当前。
 9. 官方与私有同 `url`/`npm`：界面与安装均以官方为准。
 10. 自动化测试覆盖：规范 JSON 签名往返、过期、篡改、无签名回落官方门禁；客户端合并去重与官方优先。
+
+### 实现验收对照
+
+自动化：`npx vitest run test/private-catalog-url.test.ts test/private-catalog-merge.test.ts test/private-catalog-install-resolve.test.ts test/private-catalog-sign.test.ts`（四文件）。
+
+| # | 验收项 | 自动化 | 手工 / fixture |
+| --- | --- | --- | --- |
+| 1 | 注入 URL 后发现页官方+私有 | `private-catalog-url.test.ts`（读 env）；`private-catalog-merge.test.ts`（合并列表） | build client + 本地 HTTP 提供签名 JSON，浏览器看发现页 |
+| 2 | 未注入看不到私有 | `getPrivateCatalogUrl` → null | 空 env build，UI 无私有条目 |
+| 3 | 推荐安装可出现 | — | 私有 `downloads` 足够且未安装时看推荐区 |
+| 4 | 有效签名可安装 | `private-catalog-install-resolve.test.ts`（验签放行） | POST install 带 `signedPlugin` 端到端 |
+| 5 | 篡改拒绝 | `verifySignedPlugin` / `resolveCuratedPluginEntry` | — |
+| 6 | 过期拒绝 | `verifySignedPlugin`（含 skew 边界） | — |
+| 7 | 私有后端断开官方仍可用 | `mergeOfficialWithPrivate`（`null` 私有体） | 断网私有 URL，官方仍可浏览 |
+| 8 | 未注入无私有请求 | env 单测间接覆盖 | 代理/网络日志确认无 fetch |
+| 9 | 冲突官方优先 | `private-catalog-merge.test.ts`（url/npm 冲突） | — |
+| 10 | 自动化测试 | 上列四文件 | — |
 
 ## 测试要点
 

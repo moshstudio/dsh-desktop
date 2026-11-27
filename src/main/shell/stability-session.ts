@@ -128,7 +128,11 @@ export function attachMainWindowRecovery(
     cancelled: () => stability.blocksNavigation() || stability.isQuitting() || window.isDestroyed() || contents.isDestroyed(),
     onError: options.onError,
     onDiagnostic: diagnostic => {
-      options.note(`[desktop] renderer recovery: ${diagnostic.phase} reload=${String(diagnostic.reloadCount)}`)
+      const code = diagnostic.code === undefined ? '' : ` code=${String(diagnostic.code)}`
+      const loss = diagnostic.rendererLoss === undefined
+        ? ''
+        : ` loss=${diagnostic.rendererLoss.reason}/${String(diagnostic.rendererLoss.exitCode)}`
+      options.note(`[desktop] renderer recovery: ${diagnostic.phase} reload=${String(diagnostic.reloadCount)}${code}${loss}`)
     },
     ...(options.cooldownMs === undefined ? {} : { cooldownMs: options.cooldownMs }),
     ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),

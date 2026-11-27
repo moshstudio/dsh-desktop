@@ -50,6 +50,7 @@ describe('builtin account gateway', () => {
         { name: 'missing' },
         { id: 'free', credits: 0 },
         { id: 'bad-price', name: 'Bad', credits: -4 },
+        { id: 'fraction', name: 'Fraction', credits: 12.5, quality_credits: { '1k': 10.5, '2k': 20 } },
         { id: 'nan-price', credits: Number.NaN }
       ]
     }, 'image')).toEqual([
@@ -66,6 +67,7 @@ describe('builtin account gateway', () => {
       },
       { id: 'free', name: 'free', credits: 0 },
       { id: 'bad-price', name: 'Bad' },
+      { id: 'fraction', name: 'Fraction', qualityCredits: [{ tier: '2k', credits: 20 }] },
       { id: 'nan-price', name: 'nan-price' }
     ])
     expect(readMediaModels({
@@ -73,12 +75,14 @@ describe('builtin account gateway', () => {
         { id: 'grok', name: 'Grok', credits: 4800, default_duration: 10 },
         { id: 'veo', credits: 2600 },
         { id: 'hidden-video', show_in_picker: false, credits: 9 },
+        { id: 'fraction-video', name: 'Fraction', credits: 9.5 },
         { credits: 1 }
       ]
     }, 'video')).toEqual([
       { id: 'grok', name: 'Grok', credits: 4800 },
       { id: 'veo', name: 'veo', credits: 2600 },
-      { id: 'hidden-video', name: 'hidden-video', credits: 9 }
+      { id: 'hidden-video', name: 'hidden-video', credits: 9 },
+      { id: 'fraction-video', name: 'Fraction' }
     ])
     expect(readMediaModels({ data: [] }, 'image')).toEqual([])
     expect(readMediaModels({ invalid: true }, 'video')).toBeUndefined()
@@ -130,13 +134,31 @@ describe('builtin account gateway', () => {
             cache_credits_per_million: 250,
             cache_write_5m_credits_per_million: 3125,
             cache_write_1h_credits_per_million: 1.25,
-            input_list_credits_per_million: 14000,
+            input_list_credits_per_million: 14000.5,
             output_list_credits_per_million: 10000,
             savings_ratio: 0.98,
             official_input_yuan_per_million: 14,
             long_context: { min_input_tokens: 272001, input: 2, output: 1.5, cache: 2, cache_write: 2 },
-            peak: { multiplier: 2, weekdays: [0, 4], windows: [['01:00', '04:00']] },
+            peak: { multiplier: 0.15, weekdays: [0, 4], windows: [['01:00', '04:00']] },
             ignored: true
+          }
+        }),
+        listed('gemini-3.8-flash', {
+          name: 'Gemini 3.8 Flash',
+          pricing: {
+            // Gateway already applied the 0.15 multiplier; desktop only accepts whole credits.
+            input_credits_per_million: 15,
+            output_credits_per_million: 60,
+            cache_credits_per_million: 2,
+            input_list_credits_per_million: 100,
+            output_list_credits_per_million: 400,
+            savings_ratio: 0.85
+          }
+        }),
+        listed('fractional', {
+          pricing: {
+            input_credits_per_million: 15.1,
+            output_credits_per_million: 60
           }
         }),
         listed('partial', { pricing: { input_credits_per_million: 1 } }),
@@ -151,13 +173,23 @@ describe('builtin account gateway', () => {
           outputPerMillion: 10000,
           cachePerMillion: 250,
           cacheWrite5mPerMillion: 3125,
-          cacheWrite1hPerMillion: 1.25,
-          listInputPerMillion: 14000,
           savingsRatio: 0.98,
           longContext: { minInputTokens: 272001, input: 2, output: 1.5, cache: 2, cacheWrite: 2 },
-          peak: { multiplier: 2, weekdays: [0, 4], windows: [['01:00', '04:00']] }
+          peak: { multiplier: 0.15, weekdays: [0, 4], windows: [['01:00', '04:00']] }
         }
       },
+      {
+        id: 'gemini-3.8-flash',
+        price: {
+          inputPerMillion: 15,
+          outputPerMillion: 60,
+          cachePerMillion: 2,
+          listInputPerMillion: 100,
+          listOutputPerMillion: 400,
+          savingsRatio: 0.85
+        }
+      },
+      { id: 'fractional', price: undefined },
       { id: 'partial', price: undefined },
       { id: 'plain', price: undefined }
     ])

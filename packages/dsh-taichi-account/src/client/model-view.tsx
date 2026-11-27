@@ -3,6 +3,7 @@ import { Button, Tooltip, IconInfoOutlineRegular } from '@deepseek-ai/dsh-client
 import type { Translate } from './locale'
 import {
   formatCredits,
+  formatFactor,
   formatTick,
   axisTicks,
   niceCeiling,
@@ -62,10 +63,10 @@ function longContextLabel(t: Translate, tier: LongContextPrice): string {
     t('longContextFrom'),
     formatCredits(tier.minInputTokens),
     t('tokens'),
-    `${t('inputPrice')} ×${formatCredits(tier.input)}`,
-    `${t('outputPrice')} ×${formatCredits(tier.output)}`,
-    `${t('cachePrice')} ×${formatCredits(tier.cache)}`,
-    `${t('cacheWritePrice')} ×${formatCredits(tier.cacheWrite)}`
+    `${t('inputPrice')} ×${formatFactor(tier.input)}`,
+    `${t('outputPrice')} ×${formatFactor(tier.output)}`,
+    `${t('cachePrice')} ×${formatFactor(tier.cache)}`,
+    `${t('cacheWritePrice')} ×${formatFactor(tier.cacheWrite)}`
   ].join(' ')
 }
 
@@ -85,7 +86,7 @@ function peakNote(t: Translate, peak: PeakPrice): ReactNode {
       {[
         t('peakPrice'),
         ' ×',
-        formatCredits(peak.multiplier),
+        formatFactor(peak.multiplier),
         ' ',
         t('peakUtc'),
         ' ',

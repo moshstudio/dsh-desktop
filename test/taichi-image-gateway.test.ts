@@ -14,6 +14,8 @@ import {
   ensureImageModels,
   ensureVideoModels,
   generateTaichiImage,
+  listImageModels,
+  listVideoModels,
   generateTaichiVideo,
   overlayTaichiSettings,
   resetImageModelCache,
@@ -723,5 +725,49 @@ describe('taichi image gateway', () => {
     ])).toEqual([{ op: 'set', path: ['skillsEnabled'], value: false }])
     const client = readFileSync(join(process.cwd(), 'packages/dsh-taichi-image-generation/src/client/index.ts'), 'utf8')
     expect(client).not.toContain("name: 'settings.section'")
+  })
+})
+
+describe('image and video credit catalogs', () => {
+  it('keeps whole credits and drops fractional or negative prices', async () => {
+    const server = createServer((req, res) => {
+      res.writeHead(200, { 'content-type': 'application/json' })
+      const data = req.url === '/v1/videos/models'
+        ? [
+          { id: 'whole', name: 'Whole', credits: 4800 },
+          { id: 'fraction', name: 'Fraction', credits: 9.5 },
+          { id: 'negative', name: 'Negative', credits: -1 },
+        ]
+        : [
+          { id: 'whole', name: 'Whole', credits: 12 },
+          { id: 'fraction', name: 'Fraction', credits: 12.5 },
+          { id: 'free', name: 'Free', credits: 0 },
+        ]
+      res.end(JSON.stringify({ data }))
+    })
+    await new Promise<void>(resolve => { server.listen(0, '127.0.0.1', resolve) })
+    const address = server.address()
+    if (address === null || typeof address === 'string') throw new Error('test server did not bind')
+    const env = {
+      TAICHI_GATEWAY_URL: `http://127.0.0.1:${address.port}`,
+      TAICHI_GATEWAY_ACCESS_TOKEN: 'account-token',
+    }
+    try {
+      await expect(listImageModels(env)).resolves.toEqual([
+        expect.objectContaining({ id: 'whole', credits: 12 }),
+        expect.objectContaining({ id: 'fraction' }),
+        expect.objectContaining({ id: 'free', credits: 0 }),
+      ])
+      const images = await listImageModels(env)
+      expect(images.find(model => model.id === 'fraction')).not.toHaveProperty('credits')
+      const videos = await listVideoModels(env)
+      expect(videos.find(model => model.id === 'whole')).toMatchObject({ credits: 4800 })
+      expect(videos.find(model => model.id === 'fraction')).not.toHaveProperty('credits')
+      expect(videos.find(model => model.id === 'negative')).not.toHaveProperty('credits')
+    } finally {
+      await new Promise<void>((resolve, reject) => {
+        server.close(error => error ? reject(error) : resolve())
+      })
+    }
   })
 })

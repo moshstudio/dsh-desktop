@@ -185,10 +185,7 @@ function asRecord(value: unknown): Record<string, unknown> | undefined {
   return value as Record<string, unknown>
 }
 
-function creditCount(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined
-}
-
+/** Multipliers and savings ratios may be fractional (e.g. peak ×0.15). Not credit amounts. */
 function positiveFactor(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined
 }
@@ -197,6 +194,7 @@ function positiveInt(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : undefined
 }
 
+/** Gateway-published credit amounts only. No client-side rounding or pricing math. */
 function wholeCredit(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : undefined
 }
@@ -210,12 +208,12 @@ function readSavingsRatio(value: unknown): number | undefined {
 }
 
 function assignCredit(price: ModelPrice, key: 'cachePerMillion' | 'cacheWrite5mPerMillion' | 'cacheWrite1hPerMillion', value: unknown): void {
-  const amount = creditCount(value)
+  const amount = wholeCredit(value)
   if (amount !== undefined) price[key] = amount
 }
 
 function assignHigherCredit(price: ModelPrice, key: 'listInputPerMillion' | 'listOutputPerMillion', value: unknown, sell: number): void {
-  const amount = creditCount(value)
+  const amount = wholeCredit(value)
   if (amount !== undefined && amount > sell) price[key] = amount
 }
 
@@ -255,8 +253,8 @@ function readPeak(value: unknown): PeakPrice | undefined {
 export function modelPrice(value: unknown): ModelPrice | undefined {
   const record = asRecord(value)
   if (record === undefined) return undefined
-  const inputPerMillion = creditCount(record.inputPerMillion)
-  const outputPerMillion = creditCount(record.outputPerMillion)
+  const inputPerMillion = wholeCredit(record.inputPerMillion)
+  const outputPerMillion = wholeCredit(record.outputPerMillion)
   if (inputPerMillion === undefined || outputPerMillion === undefined) return undefined
   const price: ModelPrice = { inputPerMillion, outputPerMillion }
   assignCredit(price, 'cachePerMillion', record.cachePerMillion)
@@ -324,7 +322,8 @@ export function accountMedia(value: unknown): MediaModel[] {
     if (record === undefined || typeof record.id !== 'string' || record.id.length === 0) continue
     const name = typeof record.name === 'string' && record.name.length > 0 ? record.name : record.id
     const model: MediaModel = { id: record.id, name }
-    if (typeof record.credits === 'number' && Number.isFinite(record.credits) && record.credits >= 0) model.credits = record.credits
+    const credits = wholeCredit(record.credits)
+    if (credits !== undefined) model.credits = credits
     const qualityCredits = mediaQualityCredits(record.qualityCredits)
     if (qualityCredits) model.qualityCredits = qualityCredits
     models.push(model)
@@ -564,6 +563,11 @@ export function formatWhen(value: string): string {
 export function formatCredits(value: number): string {
   if (!Number.isInteger(value)) return String(value)
   return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+}
+
+/** Peak / long-context multipliers may be fractional. */
+export function formatFactor(value: number): string {
+  return String(value)
 }
 
 export function phrase(t: Translate, key: string, vars?: Record<string, string | number>): string {

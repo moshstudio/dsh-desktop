@@ -3,13 +3,20 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { loadDesktopWindowAfterStop } from '../src/main/desktop-window-load'
 import { RendererNavigationRecovery } from '../src/main/main-window-recovery'
 
-function fixture(loading = true) {
+function fixture(loading = true, currentUrl = 'file:///splash.html') {
   const contents = Object.assign(new EventEmitter(), {
-    isLoading: vi.fn(() => loading), isDestroyed: vi.fn(() => false), stop: vi.fn()
+    isLoading: vi.fn(() => loading),
+    isDestroyed: vi.fn(() => false),
+    stop: vi.fn(),
+    getURL: vi.fn(() => currentUrl)
   })
   const window = { isDestroyed: () => contents.isDestroyed(), webContents: contents, loadURL: vi.fn(async (_url: string) => {}) }
   const drained = () => { contents.isLoading.mockReturnValue(false); contents.emit('did-stop-loading') }
   return { contents, window, drained }
+}
+
+function misattributedFailure(previousUrl: string): Error {
+  return Object.assign(new Error(`ERR_FAILED (-2) loading '${previousUrl}'`), { code: 'ERR_FAILED', errno: -2 })
 }
 afterEach(() => vi.useRealTimers())
 
@@ -74,11 +81,58 @@ describe('desktop window native load drain', () => {
     owner.dispose()
   })
 
-  it('does not stop an idle window before loading', async () => {
-    const f = fixture(false)
+  it('soft-drains an idle previous document before a scheme-changing load', async () => {
+    vi.useFakeTimers()
+    const f = fixture(false, 'file:///splash.html')
+    const loaded = loadDesktopWindowAfterStop(f.window, 'dsh-app://app/', () => false)
+    expect(f.contents.stop).toHaveBeenCalledTimes(1)
+    expect(f.window.loadURL).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(50)
+    await loaded
+    expect(f.window.loadURL).toHaveBeenCalledWith('dsh-app://app/')
+  })
+
+  it('does not soft-drain an idle same-scheme navigation', async () => {
+    const f = fixture(false, 'file:///splash.html')
     await loadDesktopWindowAfterStop(f.window, 'file:///new', () => false)
     expect(f.contents.stop).not.toHaveBeenCalled()
     expect(f.window.loadURL).toHaveBeenCalledWith('file:///new')
+  })
+
+  it('does not soft-drain when the idle window is already on the requested URL', async () => {
+    const f = fixture(false, 'dsh-app://app/')
+    await loadDesktopWindowAfterStop(f.window, 'dsh-app://app/', () => false)
+    expect(f.contents.stop).not.toHaveBeenCalled()
+    expect(f.window.loadURL).toHaveBeenCalledWith('dsh-app://app/')
+  })
+
+  it('recovers a misattributed ERR_FAILED that still names the previous splash URL', async () => {
+    vi.useFakeTimers()
+    const f = fixture(false, 'file:///splash.html')
+    f.window.loadURL
+      .mockRejectedValueOnce(misattributedFailure('file:///splash.html'))
+      .mockImplementationOnce(async () => { f.contents.getURL.mockReturnValue('dsh-app://app/') })
+    const loaded = loadDesktopWindowAfterStop(f.window, 'dsh-app://app/', () => false)
+    await vi.advanceTimersByTimeAsync(50)
+    await Promise.resolve()
+    await vi.advanceTimersByTimeAsync(50)
+    await loaded
+    expect(f.window.loadURL).toHaveBeenCalledTimes(2)
+    expect(f.window.loadURL).toHaveBeenLastCalledWith('dsh-app://app/')
+    expect(f.contents.stop.mock.calls.length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('accepts a misattributed ERR_FAILED when the requested document is already showing', async () => {
+    vi.useFakeTimers()
+    const f = fixture(false, 'file:///splash.html')
+    f.window.loadURL.mockImplementation(async () => {
+      f.contents.getURL.mockReturnValue('dsh-app://app/')
+      throw misattributedFailure('file:///splash.html')
+    })
+    const loaded = loadDesktopWindowAfterStop(f.window, 'dsh-app://app/', () => false)
+    await vi.advanceTimersByTimeAsync(50)
+    await expect(loaded).resolves.toBeUndefined()
+    expect(f.window.loadURL).toHaveBeenCalledTimes(1)
   })
 
   it('installs the replacement promise only after old abort notifications and stop completion', async () => {

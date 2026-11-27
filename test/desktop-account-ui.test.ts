@@ -774,6 +774,57 @@ describe('desktop account page', () => {
     expect(nodes(videos, node => node.children.includes('imagesEmpty'))).toHaveLength(0)
   })
 
+  it('displays gateway whole credits and keeps multipliers out of credit amounts', async () => {
+    const { rerender } = await mountReady({
+      status: async () => emptyStatus({
+        signedIn: true,
+        email: 'owner@example.com',
+        models: [
+          {
+            id: 'gemini-3.8-flash',
+            name: 'Gemini 3.8 Flash',
+            price: {
+              inputPerMillion: 15,
+              outputPerMillion: 60,
+              cachePerMillion: 2,
+              listInputPerMillion: 100,
+              savingsRatio: 0.85,
+              peak: { multiplier: 0.15, weekdays: [0], windows: [['01:00', '02:00']] }
+            }
+          },
+          { id: 'fraction', name: 'Fraction', price: { inputPerMillion: 15.1, outputPerMillion: 60 } },
+          { id: 'whole', name: 'Whole', price: { inputPerMillion: 100, outputPerMillion: 200 } }
+        ],
+        imageModels: [{
+          id: 'img',
+          name: 'Img',
+          credits: 12.5,
+          qualityCredits: [{ tier: '1k', credits: 10.5 }, { tier: '2k', credits: 20 }]
+        }],
+        videoModels: [{ id: 'vid', name: 'Vid', credits: 3.2 }]
+      })
+    })
+    const chat = rerender().tree
+    expect(nodes(chat, node => node.props['data-dsh-account-rate'] === 'true').map(node => node.children)).toEqual([
+      ['15'],
+      ['60'],
+      ['100'],
+      ['200']
+    ])
+    expect(nodes(chat, node => node.children.includes('priceUnavailable'))).toHaveLength(1)
+    expect(JSON.stringify(chat)).toContain('0.15')
+    choose(chat, 'catalogImage')
+    const images = rerender().tree
+    expect(nodes(images, node => node.props['data-dsh-account-rate'] === 'true').map(node => node.children)).toEqual([['20']])
+    expect(JSON.stringify(images)).not.toContain('12.5')
+    expect(JSON.stringify(images)).not.toContain('10.5')
+    choose(images, 'catalogVideo')
+    const videos = rerender().tree
+    expect(nodes(videos, node => node.props['data-dsh-account-rate'] === 'true')).toHaveLength(0)
+    expect(nodes(videos, node => node.children.includes('priceUnavailable'))).toHaveLength(1)
+    expect(JSON.stringify(videos)).not.toContain('3.2')
+  })
+
   it('merges image tier prices that cost the same number of credits', async () => {
     const { rerender } = await mountReady({
       status: async () => emptyStatus({

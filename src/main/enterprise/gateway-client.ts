@@ -272,7 +272,7 @@ function readMediaModel(value: unknown, kind: 'image' | 'video'): AccountMediaMo
   if (id.length === 0) return undefined
   if (kind === 'image' && value.show_in_picker === false) return undefined
   const published = typeof value.name === 'string' ? value.name.trim() : ''
-  const credits = nonNegativeNumber(value.credits)
+  const credits = nonNegativeInt(value.credits)
   const qualityCredits = kind === 'image' ? readQualityCredits(value.quality_credits) : undefined
   return {
     id,
@@ -333,12 +333,13 @@ function readGatewayModel(value: unknown): GatewayModelProfile | undefined {
 
 function readModelPrice(value: unknown): AccountModelPrice | undefined {
   if (!isRecord(value)) return undefined
-  const inputPerMillion = nonNegativeNumber(value.input_credits_per_million)
-  const outputPerMillion = nonNegativeNumber(value.output_credits_per_million)
+  // Gateway publishes final whole credit amounts. Multipliers stay separate floats.
+  const inputPerMillion = nonNegativeInt(value.input_credits_per_million)
+  const outputPerMillion = nonNegativeInt(value.output_credits_per_million)
   if (inputPerMillion === undefined || outputPerMillion === undefined) return undefined
-  const cachePerMillion = nonNegativeNumber(value.cache_credits_per_million)
-  const cacheWrite5mPerMillion = nonNegativeNumber(value.cache_write_5m_credits_per_million)
-  const cacheWrite1hPerMillion = nonNegativeNumber(value.cache_write_1h_credits_per_million)
+  const cachePerMillion = nonNegativeInt(value.cache_credits_per_million)
+  const cacheWrite5mPerMillion = nonNegativeInt(value.cache_write_5m_credits_per_million)
+  const cacheWrite1hPerMillion = nonNegativeInt(value.cache_write_1h_credits_per_million)
   const listInputPerMillion = higherCredit(value.input_list_credits_per_million, inputPerMillion)
   const listOutputPerMillion = higherCredit(value.output_list_credits_per_million, outputPerMillion)
   const savingsRatio = readSavingsRatio(value.savings_ratio)
@@ -359,7 +360,7 @@ function readModelPrice(value: unknown): AccountModelPrice | undefined {
 }
 
 function higherCredit(value: unknown, sell: number): number | undefined {
-  const amount = nonNegativeNumber(value)
+  const amount = nonNegativeInt(value)
   return amount !== undefined && amount > sell ? amount : undefined
 }
 
@@ -433,10 +434,6 @@ function capacity(...candidates: unknown[]): number | undefined {
     if (typeof candidate === 'number' && Number.isInteger(candidate) && candidate > 0) return candidate
   }
   return undefined
-}
-
-function nonNegativeNumber(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined
 }
 
 function nonNegativeInt(value: unknown): number | undefined {

@@ -304,11 +304,12 @@ function parseModels(body: unknown): TaichiImageModel[] {
       ? Object.fromEntries(Object.entries(record.quality_map).filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
       : undefined
     const formats = stringList(record.output_formats).map(item => item.toLowerCase()).filter(item => item === 'png' || item === 'gif' || item === 'svg')
+    const credits = wholeCredit(record.credits)
     models.push({
       id,
       name,
       show_in_picker: record.show_in_picker !== false,
-      ...typeof record.credits === 'number' ? { credits: record.credits } : {},
+      ...credits === undefined ? {} : { credits },
       ...typeof record.max_reference_images === 'number' ? { max_reference_images: record.max_reference_images } : {},
       quality_options: stringList(record.quality_options).map(item => item.toLowerCase()),
       ...qualityMap !== undefined ? { quality_map: qualityMap } : {},
@@ -336,6 +337,10 @@ export function ensureImageModels(env: GatewayEnv = process.env): Promise<void> 
     .catch(() => undefined)
     .finally(() => { refresh = undefined })
   return refresh
+}
+
+function wholeCredit(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : undefined
 }
 
 function numberField(record: Record<string, unknown>, key: string): number | undefined {
@@ -368,7 +373,7 @@ function parseVideoModels(body: unknown): TaichiVideoModel[] {
     const durationOptions = Array.isArray(record.duration_options)
       ? record.duration_options.filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
       : []
-    const credits = numberField(record, 'credits')
+    const credits = wholeCredit(record.credits)
     const maxReferenceImages = numberField(record, 'max_reference_images')
     const fixedDuration = numberField(record, 'fixed_duration')
     const defaultDuration = numberField(record, 'default_duration')

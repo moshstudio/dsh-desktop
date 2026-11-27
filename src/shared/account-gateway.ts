@@ -24,7 +24,7 @@ export interface AccountPeakPrice {
   windows: Array<[string, string]>
 }
 
-/** Credits charged per million tokens. Absent when the listing did not publish a price. */
+/** Whole credits per million tokens as published by the gateway. Absent when unpublished. */
 export interface AccountModelPrice {
   inputPerMillion: number
   outputPerMillion: number
@@ -53,7 +53,7 @@ export interface AccountMediaTierPrice {
   credits: number
 }
 
-/** One image or video generation. `credits` is absent when the listing did not publish a price. */
+/** One image or video generation. `credits` is absent when the listing did not publish an integer price. */
 export interface AccountMediaModel {
   id: string
   name: string

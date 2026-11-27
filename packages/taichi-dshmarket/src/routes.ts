@@ -96,6 +96,7 @@ import {
 } from './gist.ts'
 import { MAX_UPDATE_OPERATIONS_V1, UpdateOperationStoreV1, UPDATE_API_V1_SCHEMA } from './update-api-v1.ts'
 import { declaredPredecessors, findCatalogRename, findGitToNpmMigration, findNpmTargetEntry, isRegistryRangeSpec, sameLoaderRows, type GitToNpmMigration, type NpmRenameMigration } from './source-migration.ts'
+import { resolveCuratedPluginEntry } from './private-catalog-resolve.ts'
 
 export type { LoaderEntry } from './themes.ts'
 export type { UpdateStatus } from './updates.ts'
@@ -8878,6 +8879,7 @@ export function mountMarketRoutes(
             force?: unknown
             version?: unknown
             busyPolicy?: unknown
+            signedPlugin?: unknown
           }
           const drainCall = drainCallOf(request)
           if (drainCall === undefined && body.busyPolicy === 'drain') {
@@ -8902,12 +8904,17 @@ export function mountMarketRoutes(
               ? body.version
               : null
             const registry = await loadRegistry()
-            const entry = registry.plugins.find(p => p.url.toLowerCase() === url.toLowerCase())
-            if (entry === undefined) {
-              logEvent('warn', 'install-rejected', `not in curated registry: ${url.slice(0, 120)}`)
-              sendJson(response, 400, { error: 'plugin is not in the curated registry' })
+            const resolved = resolveCuratedPluginEntry({
+              url,
+              signedPlugin: body.signedPlugin,
+              officialPlugins: registry.plugins,
+            })
+            if (!resolved.ok) {
+              logEvent('warn', 'install-rejected', resolved.error.slice(0, 160))
+              sendJson(response, resolved.status, { error: resolved.error })
               return
             }
+            const entry = resolved.entry
             const plainTarget = installTargetFor(entry)
             if (plainTarget === null) {
               sendJson(response, 400, { error: 'unsupported source url' })

@@ -69,6 +69,7 @@ export default defineConfig({
   noExternal: (source: string) => (CLIENT_EXTERNALS.includes(source) ? undefined : true),
   define: {
     'process.env.NODE_ENV': JSON.stringify('production'),
+    'process.env.TAICHI_PRIVATE_CATALOG_URL': JSON.stringify(process.env.TAICHI_PRIVATE_CATALOG_URL ?? ''),
     'import.meta.env.MODE': JSON.stringify('production'),
     'import.meta.env': JSON.stringify({ MODE: 'production' }),
   },

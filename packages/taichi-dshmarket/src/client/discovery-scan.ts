@@ -1,5 +1,8 @@
 import { api, hostCompatibilityKey, type HostCompatibility, type HostCompatibilityMap, type Registry, type RegistryPlugin } from './market-data.ts'
 import { isExactReleaseVersion } from '../release-candidates.ts'
+import { mergeOfficialWithPrivate } from './private-catalog-merge.ts'
+import { clearPrivateSignatures, replacePrivateSignatures } from './private-catalog-signatures.ts'
+import { getPrivateCatalogUrl } from './private-catalog-url.ts'
 
 const BATCH_SIZE = 64
 // The route accepts up to 32 KiB. Versions and revisions repeat their keys.
@@ -34,6 +37,7 @@ interface Snapshot {
   gone: boolean
   hostVersion: string | null | undefined
   verdicts: HostCompatibilityMap
+  privateCatalogWarning: boolean
 }
 
 interface Batch {
@@ -127,6 +131,7 @@ export class DiscoveryScan {
   private gone = false
   private timer: ReturnType<typeof setTimeout> | undefined
   private verdictsChanged = false
+  private privateCatalogWarning = false
 
   constructor(private readonly onCatalogGenerationChange: () => void) {}
 
@@ -134,6 +139,7 @@ export class DiscoveryScan {
     return this.snapshot ??= {
       enabled: this.enabled ??= initialPreference(),
       catalog: null, gone: false, hostVersion: undefined, verdicts: Object.create(null),
+      privateCatalogWarning: false,
     }
   }
 
@@ -160,6 +166,7 @@ export class DiscoveryScan {
     this.catalogRefreshUsed = false
     this.pending = undefined
     this.verdictsChanged = false
+    this.privateCatalogWarning = false
     this.snapshot = undefined
   }
 
@@ -192,8 +199,35 @@ export class DiscoveryScan {
     if (request !== this.catalogRequest) return 'superseded'
     if (!response.ok) throw new Error(typeof body.error === 'string' ? body.error : `HTTP ${response.status}`)
     if (body.registry === undefined) throw new Error('the catalog response carried no data')
+    let registry = body.registry
+    let privateCatalogWarning = false
+    const privateUrl = getPrivateCatalogUrl()
+    if (privateUrl !== null) {
+      try {
+        const privateRes = await fetch(privateUrl, { cache: 'no-store' })
+        if (request !== this.catalogRequest) return 'superseded'
+        if (privateRes.ok) {
+          const privateBody: unknown = await privateRes.json().catch(() => null)
+          if (request !== this.catalogRequest) return 'superseded'
+          const merged = mergeOfficialWithPrivate(registry, privateBody)
+          registry = merged.registry
+          replacePrivateSignatures(merged.signatures)
+          if (merged.privateError !== null) privateCatalogWarning = true
+        } else {
+          clearPrivateSignatures()
+          privateCatalogWarning = true
+        }
+      } catch {
+        if (request !== this.catalogRequest) return 'superseded'
+        clearPrivateSignatures()
+        privateCatalogWarning = true
+      }
+    } else {
+      clearPrivateSignatures()
+    }
     const host = body.hostVersion
-    this.setCatalog(body.registry, typeof host === 'string' || host === null ? host : undefined)
+    this.privateCatalogWarning = privateCatalogWarning
+    this.setCatalog(registry, typeof host === 'string' || host === null ? host : undefined)
     return 'loaded'
   }
 
@@ -336,9 +370,11 @@ export class DiscoveryScan {
       this.verdictsChanged = false
     }
     if (previous.enabled === enabled && previous.catalog === this.catalog && previous.gone === this.gone
-      && previous.hostVersion === this.hostVersion && previous.verdicts === verdicts) return
+      && previous.hostVersion === this.hostVersion && previous.verdicts === verdicts
+      && previous.privateCatalogWarning === this.privateCatalogWarning) return
     this.snapshot = {
       enabled, catalog: this.catalog, gone: this.gone, hostVersion: this.hostVersion, verdicts,
+      privateCatalogWarning: this.privateCatalogWarning,
     }
     for (const listener of this.listeners) listener()
   }

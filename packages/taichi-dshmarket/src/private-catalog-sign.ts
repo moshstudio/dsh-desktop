@@ -1,3 +1,8 @@
+/**
+ * 私有插件 Ed25519 验签（Host）。
+ * 待签消息：`canonicalJson({ entry, issuedAt, expiresAt })` 的 UTF-8；`signature` 为对应字节的 base64。
+ * 生产签发在后端完成；内置公钥 SPKI 轮换需发新版 Desktop。
+ */
 import { createPublicKey, sign, verify, type KeyObject } from 'node:crypto'
 import { canonicalJson } from './private-catalog-canonical.ts'
 import type { RegistryPlugin } from './registry.ts'

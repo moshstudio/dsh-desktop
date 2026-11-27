@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { mergeOfficialWithPrivate } from '../packages/taichi-dshmarket/src/client/private-catalog-merge'
+import type { Registry } from '../packages/taichi-dshmarket/src/registry'
 
-const official = {
+const official: Registry = {
   updated: '2026-11-01',
   count: 1,
   categories: { productivity: { zh: '效率', en: 'Productivity' } },
@@ -10,7 +11,10 @@ const official = {
     owner: 'o',
     url: 'https://github.com/o/official-one',
     category: 'productivity',
+    description: { zh: '官方', en: 'Official' },
     npm: 'official-one',
+    install: 'official-one',
+    added: '2026-11-01T00:00:00.000Z',
   }],
 }
 

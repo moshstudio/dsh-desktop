@@ -1,7 +1,7 @@
 # 太极私有目录前端合并与签名安装设计
 
 日期：2026-11-27  
-状态：已批准（对话确认：构建时注入私有目录 URL、按单条插件签名、Host 不拉私有后端）
+状态：已实现（2026-11-27；构建时注入 `TAICHI_PRIVATE_CATALOG_URL`、单条 Ed25519 签名、Host 不拉私有后端；验收对照见 `.superpowers/sdd/2026-11-27-taichi-signed-private-catalog/task-6-report.md`）
 
 ## 背景
 

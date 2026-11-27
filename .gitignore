@@ -46,3 +46,7 @@ docs/mobile-connection-latency.zh.md
 # Snapshots fetched by scripts/upstream-diff.mjs. Not source.
 /.upstream-cache/
 .history
+
+# Isolated git worktrees and Subagent-Driven Development scratch
+.worktrees/
+.superpowers/

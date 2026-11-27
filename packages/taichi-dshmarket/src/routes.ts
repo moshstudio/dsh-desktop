@@ -96,7 +96,9 @@ import {
 } from './gist.ts'
 import { MAX_UPDATE_OPERATIONS_V1, UpdateOperationStoreV1, UPDATE_API_V1_SCHEMA } from './update-api-v1.ts'
 import { declaredPredecessors, findCatalogRename, findGitToNpmMigration, findNpmTargetEntry, isRegistryRangeSpec, sameLoaderRows, type GitToNpmMigration, type NpmRenameMigration } from './source-migration.ts'
+import { TAICHI_PRIVATE_CATALOG_PUBLIC_KEY_SPKI_BASE64 } from './private-catalog-public-key.ts'
 import { resolveCuratedPluginEntry } from './private-catalog-resolve.ts'
+import { verifySignedPlugin } from './private-catalog-sign.ts'
 
 export type { LoaderEntry } from './themes.ts'
 export type { UpdateStatus } from './updates.ts'
@@ -6224,6 +6226,7 @@ export function mountMarketRoutes(
             eligibleVersion?: unknown
             confirmAgentsRunning?: unknown
             busyPolicy?: unknown
+            signedPlugin?: unknown
           }
           const name = typeof body.name === 'string' ? body.name : ''
           const drainCall = drainCallOf(request)
@@ -6290,7 +6293,19 @@ export function mountMarketRoutes(
               try {
                 const registry = await loadRegistry()
                 const evidence = readInstalledRepoEvidence(config.profile, name, spec, activeProfileDir)
-                const entry = findCatalogEntryForLocal(registry.plugins, name, evidence.identities, evidence.hints)
+                let entry = findCatalogEntryForLocal(registry.plugins, name, evidence.identities, evidence.hints)
+                if (entry === null && body.signedPlugin !== undefined) {
+                  const verified = verifySignedPlugin(
+                    body.signedPlugin,
+                    Buffer.from(TAICHI_PRIVATE_CATALOG_PUBLIC_KEY_SPKI_BASE64, 'base64'),
+                  )
+                  if (
+                    verified.ok
+                    && (verified.entry.name === name || verified.entry.npm === name)
+                  ) {
+                    entry = verified.entry
+                  }
+                }
                 catalogTarget = entry === null ? null : restoreTargetForLocal(entry, evidence.identities)
                 const workspaceDeps = workspaceProtocolDeps(readInstalledManifest(config.profile, name, activeProfileDir))
                 if (catalogTarget !== null && restoreBlockedByWorkspace(catalogTarget, workspaceDeps)) {

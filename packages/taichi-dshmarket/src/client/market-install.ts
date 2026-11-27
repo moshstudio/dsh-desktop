@@ -26,6 +26,7 @@ import { catalogCategory, isRecommendedView, recommendedToInstall } from './disc
 import { DEFAULT_PAGE_SIZE, RECENT_STRIP_LIMIT } from './market-constants.ts'
 import { usePagination, useShownCount } from './MarketListControls.tsx'
 import { discoveryScan } from './MarketImages.tsx'
+import { getPrivateSignature } from './private-catalog-signatures.ts'
 import type { CompatibilityNotice, ConflictNotice, MarketSectionProps } from './market-types.ts'
 import type { MarketStateCtx } from './market-state.tsx'
 import type { MarketSyncCtx } from './market-sync.ts'
@@ -353,6 +354,7 @@ export function useMarketInstall(c: MarketInstallIn) {
       id: recordId, kind: 'install', name: plugin.name, url: plugin.url, state: 'running',
     }))
     sessionStorage.setItem('taichi-dshm-pending', JSON.stringify({ url: plugin.url, name: plugin.name }))
+    const signedPlugin = getPrivateSignature(plugin.url)
     fetch(api('/taichi-dsh-market/install'), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -364,6 +366,7 @@ export function useMarketInstall(c: MarketInstallIn) {
         ...(force ? { force: true } : {}),
         ...(version !== undefined ? { version } : {}),
         ...(statusRef.current.agentDrain && !preferReject ? { busyPolicy: 'drain' } : {}),
+        ...(signedPlugin !== undefined ? { signedPlugin } : {}),
       }),
     })
       .then(res => res.json().then(body => ({ status: res.status, body })))

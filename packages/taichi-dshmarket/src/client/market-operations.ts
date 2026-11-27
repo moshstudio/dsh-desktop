@@ -19,6 +19,7 @@ import type { ResolvedNotes } from './MarketNotes.tsx'
 import type { MarketStateCtx } from './market-state.tsx'
 import type { MarketInstallCtx } from './market-install.ts'
 import type { MarketSyncCtx } from './market-sync.ts'
+import { getPrivateSignature } from './private-catalog-signatures.ts'
 
 type MarketOperationsIn = { props: MarketSectionProps }
   & Pick<MarketStateCtx,
@@ -259,6 +260,8 @@ export function useMarketOperations(c: MarketOperationsIn) {
     const attempt = { recordId: updateRecordId, recovering: false }
     pendingUpdate.current = attempt
     setRecords(list => enqueue(list, { id: updateRecordId, kind: 'update', name, state: 'running', updateOptions }))
+    const catalogPlugin = data.plugins.find(p => p.name === name || p.npm === name)
+    const signedPlugin = catalogPlugin === undefined ? undefined : getPrivateSignature(catalogPlugin.url)
     return fetch(api('/taichi-dsh-market/update'), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -272,6 +275,7 @@ export function useMarketOperations(c: MarketOperationsIn) {
         // `restore` is deliberately outside drain mode: a local-development
         // restore keeps its current wait/cancel guidance.
         ...(!restore && statusRef.current.agentDrain && !preferReject ? { busyPolicy: 'drain' } : {}),
+        ...(signedPlugin !== undefined ? { signedPlugin } : {}),
       }),
     })
       .then(async res => {

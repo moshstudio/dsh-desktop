@@ -29,6 +29,7 @@ describe('mergeOfficialWithPrivate', () => {
             owner: 't',
             url: 'https://github.com/t/taichi-dsh-official-doc',
             category: ['productivity'],
+            description: { zh: '私有', en: 'Private' },
             npm: 'taichi-dsh-official-doc',
             install: 'taichi-dsh-official-doc',
             added: '2026-11-27T00:00:00.000Z',
@@ -65,5 +66,26 @@ describe('mergeOfficialWithPrivate', () => {
     const { registry, privateError } = mergeOfficialWithPrivate(official, null)
     expect(registry.plugins).toHaveLength(1)
     expect(privateError).not.toBeNull()
+  })
+
+  it('skips private entries without description object', () => {
+    const privateBody = {
+      plugins: [{
+        entry: {
+          name: 'no-desc',
+          owner: 't',
+          url: 'https://github.com/t/no-desc',
+          category: 'productivity',
+          install: 'no-desc',
+          added: '2026-11-27T00:00:00.000Z',
+        },
+        issuedAt: '2026-11-27T05:00:00.000Z',
+        expiresAt: '2026-12-27T05:00:00.000Z',
+        signature: 'dGVzdA==',
+      }],
+    }
+    const { registry, privateError } = mergeOfficialWithPrivate(official, privateBody)
+    expect(registry.plugins).toHaveLength(1)
+    expect(privateError).toMatch(/no valid signed entries/i)
   })
 })

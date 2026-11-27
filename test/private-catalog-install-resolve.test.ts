@@ -88,6 +88,31 @@ describe('resolveCuratedPluginEntry', () => {
       nowMs,
     })
     expect(resolved.ok).toBe(false)
-    if (!resolved.ok) expect(resolved.status).toBe(400)
+    if (!resolved.ok) {
+      expect(resolved.status).toBe(400)
+      expect(resolved.error).toBe('signed plugin verification failed: bad-signature')
+    }
+  })
+
+  it('includes verify reason when signature expired', () => {
+    const entry = sampleEntry()
+    const expiredIssued = '2025-12-01T00:00:00.000Z'
+    const expiredAt = '2026-01-01T00:00:00.000Z'
+    const resolved = resolveCuratedPluginEntry({
+      url,
+      signedPlugin: {
+        entry,
+        issuedAt: expiredIssued,
+        expiresAt: expiredAt,
+        signature: signPluginForTests({ entry, issuedAt: expiredIssued, expiresAt: expiredAt }, privateKey),
+      },
+      officialPlugins: official,
+      publicKeySpki: testSpki,
+      nowMs,
+    })
+    expect(resolved.ok).toBe(false)
+    if (!resolved.ok) {
+      expect(resolved.error).toBe('signed plugin verification failed: expired')
+    }
   })
 })

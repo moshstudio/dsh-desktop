@@ -28,6 +28,7 @@ function isMergeableEntry(value: unknown): value is RegistryPlugin {
   if (typeof value.owner !== 'string') return false
   if (typeof value.url !== 'string') return false
   if (!isCategoryField(value.category)) return false
+  if (typeof value.description !== 'object' || value.description === null) return false
   if (typeof value.install !== 'string') return false
   if (typeof value.added !== 'string') return false
   return true

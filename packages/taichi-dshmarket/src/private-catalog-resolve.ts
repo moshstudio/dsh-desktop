@@ -29,7 +29,7 @@ export function resolveCuratedPluginEntry(
   if (signedPlugin !== undefined) {
     const verified = verifySignedPlugin(signedPlugin, publicKeySpki, nowMs)
     if (!verified.ok) {
-      return { ok: false, error: 'signed plugin verification failed', status: 400 }
+      return { ok: false, error: `signed plugin verification failed: ${verified.reason}`, status: 400 }
     }
     if (verified.entry.url.toLowerCase() !== url.toLowerCase()) {
       return { ok: false, error: 'signed plugin url does not match request', status: 400 }

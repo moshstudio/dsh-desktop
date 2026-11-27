@@ -6299,12 +6299,15 @@ export function mountMarketRoutes(
                     body.signedPlugin,
                     Buffer.from(TAICHI_PRIVATE_CATALOG_PUBLIC_KEY_SPKI_BASE64, 'base64'),
                   )
-                  if (
-                    verified.ok
-                    && (verified.entry.name === name || verified.entry.npm === name)
-                  ) {
-                    entry = verified.entry
+                  if (!verified.ok) {
+                    sendJson(response, 400, { error: `signed plugin verification failed: ${verified.reason}` })
+                    return
                   }
+                  if (verified.entry.name !== name && verified.entry.npm !== name) {
+                    sendJson(response, 400, { error: 'signed plugin name does not match request' })
+                    return
+                  }
+                  entry = verified.entry
                 }
                 catalogTarget = entry === null ? null : restoreTargetForLocal(entry, evidence.identities)
                 const workspaceDeps = workspaceProtocolDeps(readInstalledManifest(config.profile, name, activeProfileDir))

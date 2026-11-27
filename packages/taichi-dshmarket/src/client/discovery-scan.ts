@@ -201,6 +201,7 @@ export class DiscoveryScan {
     if (body.registry === undefined) throw new Error('the catalog response carried no data')
     let registry = body.registry
     let privateCatalogWarning = false
+    let forcePluginRefresh = false
     const privateUrl = getPrivateCatalogUrl()
     if (privateUrl !== null) {
       try {
@@ -212,6 +213,7 @@ export class DiscoveryScan {
           const merged = mergeOfficialWithPrivate(registry, privateBody)
           registry = merged.registry
           replacePrivateSignatures(merged.signatures)
+          forcePluginRefresh = true
           if (merged.privateError !== null) privateCatalogWarning = true
         } else {
           clearPrivateSignatures()
@@ -227,13 +229,22 @@ export class DiscoveryScan {
     }
     const host = body.hostVersion
     this.privateCatalogWarning = privateCatalogWarning
-    this.setCatalog(registry, typeof host === 'string' || host === null ? host : undefined)
+    this.setCatalog(
+      registry,
+      typeof host === 'string' || host === null ? host : undefined,
+      forcePluginRefresh,
+    )
     return 'loaded'
   }
 
-  private setCatalog(catalog: Registry, hostVersion: Snapshot['hostVersion']) {
+  private setCatalog(catalog: Registry, hostVersion: Snapshot['hostVersion'], forcePluginRefresh = false) {
     const previous = this.catalog
-    if (previous != null && previous.updated === catalog.updated && previous.plugins.length === catalog.plugins.length) {
+    if (
+      !forcePluginRefresh
+      && previous != null
+      && previous.updated === catalog.updated
+      && previous.plugins.length === catalog.plugins.length
+    ) {
       const hostChanged = hostVersion !== undefined && hostVersion !== this.hostVersion
       if (!hostChanged) return
       this.hostVersion = hostVersion

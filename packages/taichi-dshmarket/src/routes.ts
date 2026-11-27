@@ -8910,7 +8910,11 @@ export function mountMarketRoutes(
               officialPlugins: registry.plugins,
             })
             if (!resolved.ok) {
-              logEvent('warn', 'install-rejected', resolved.error.slice(0, 160))
+              logEvent(
+                'warn',
+                'install-rejected',
+                `${resolved.error.slice(0, 80)}: ${url.slice(0, 120)}`,
+              )
               sendJson(response, resolved.status, { error: resolved.error })
               return
             }

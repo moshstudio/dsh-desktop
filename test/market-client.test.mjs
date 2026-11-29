@@ -45,10 +45,16 @@ function setup({ bundles = [], composed = false, language = 'en', desktop = {} }
     createElement: () => ({ dataset: {}, remove: vi.fn(() => { style = undefined }) }),
     head: { appendChild: item => { style = item } }
   }
-  const sandbox = { document, fetch, setTimeout, dshDesktop: desktop,
-    __DSH_BOOT__: { entries: composed ? [{ id: 'dshmarket' }] : [] },
-    CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail } },
-    window: { dispatchEvent: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), __ModuleLoader__: { load({ factory }) { exported = factory(() => React) } } }
+  const CustomEvent = class { constructor(type, options) { this.type = type; this.detail = options?.detail } }
+  const window = {
+    CustomEvent,
+    dispatchEvent: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    __ModuleLoader__: { load({ factory }) { exported = factory(() => React) } }
+  }
+  const sandbox = { document, fetch, setTimeout, dshDesktop: desktop, CustomEvent, window,
+    __DSH_BOOT__: { entries: composed ? [{ id: 'dshmarket' }] : [] }
   }
   vm.runInNewContext(code, sandbox)
   const ctx = {
@@ -70,7 +76,7 @@ function setup({ bundles = [], composed = false, language = 'en', desktop = {} }
     } }
   }
   return { manager, controller, slots, dictionaries: () => dictionaries, mount, events, resetEvents, fetch, setTimeout,
-    inject: exported.inject, getStyle: () => style,
+    inject: exported.inject, getStyle: () => style, dispatchEvent: sandbox.window.dispatchEvent,
     dispose: () => {
       for (const dispose of disposers.reverse()) dispose()
       expect(fetch).not.toHaveBeenCalled()
@@ -154,6 +160,10 @@ describe('recommended market ordinary PluginManager client', () => {
     pending.resolve(); await removing
     expect(app.controller.getSnapshot().status.application).toBe('restart-required')
     expect(uninstallMarket).not.toHaveBeenCalled()
+    expect(app.dispatchEvent).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'dsh-desktop-restart-required',
+      detail: { source: 'market', restartRequired: true }
+    }))
     app.dispose()
   })
 
@@ -170,9 +180,14 @@ describe('recommended market ordinary PluginManager client', () => {
     expect(text(page.render())).toContain('Plugin market could not be uninstalled.')
     expect(button(page.render(), 'Uninstall plugin market').props.disabled).toBe(false)
     expect(app.controller.getSnapshot().error).toBeTruthy()
+    expect(app.dispatchEvent).not.toHaveBeenCalled()
     await app.controller.uninstall()
     expect(app.controller.getSnapshot().status.phase).toBe('uninstalled')
     expect(text(page.render())).toContain('Plugin market uninstalled')
+    expect(app.dispatchEvent).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'dsh-desktop-restart-required',
+      detail: { source: 'market', restartRequired: true }
+    }))
     app.dispose()
   })
 
@@ -266,6 +281,10 @@ describe('recommended market ordinary PluginManager client', () => {
     expect(app.controller.getSnapshot().status).toMatchObject({ phase: 'installed', enabled, application: 'restart-required' })
     expect(text(page.render())).toContain(copy.updateRestartHint)
     expect(button(page.render(), copy.restart)).toBeDefined()
+    expect(app.dispatchEvent).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'dsh-desktop-restart-required',
+      detail: { source: 'market', restartRequired: true }
+    }))
     app.dispose()
   })
 

@@ -8,6 +8,28 @@ import css from './Market.module.css'
 import { categoryLabel, formatCount, pluginCategories, type Registry, type Translate } from './market-data.ts'
 import { RECOMMENDED_CATEGORY } from './discover-teasers.ts'
 
+/**
+ * Bottom edge of the visible area that can clip the sticky rail.
+ * Always intersect with the viewport: a host/body ancestor with
+ * overflow:auto can still be as tall as the document on long pages,
+ * and using that bottom alone makes max-height huge so the inner list
+ * never scrolls while categories hang below the fold.
+ */
+function visibleBottomOf(el: HTMLElement): number {
+  let bottom = window.innerHeight
+  let node: HTMLElement | null = el.parentElement
+  while (node !== null) {
+    const { overflow, overflowY } = getComputedStyle(node)
+    const clips = overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'hidden'
+      || overflow === 'auto' || overflow === 'scroll' || overflow === 'hidden'
+    if (clips) {
+      bottom = Math.min(bottom, node.getBoundingClientRect().bottom)
+    }
+    node = node.parentElement
+  }
+  return bottom
+}
+
 export function CategoryRail({
   data, categories, cat, lang, onSelect, t, mode,
 }: {
@@ -20,7 +42,9 @@ export function CategoryRail({
   mode: 'rail' | 'chips'
 }) {
   const chipsRef = useRef<HTMLDivElement>(null)
+  const railRef = useRef<HTMLElement>(null)
   const [chipsFade, setChipsFade] = useState(false)
+  const [railMaxHeight, setRailMaxHeight] = useState<number | null>(null)
   useLayoutEffect(() => {
     if (mode !== 'chips') return
     const el = chipsRef.current
@@ -33,6 +57,38 @@ export function CategoryRail({
     return () => {
       observer?.disconnect()
       el.removeEventListener('scroll', measure)
+    }
+  }, [mode, categories, data])
+  useLayoutEffect(() => {
+    if (mode !== 'rail') return
+    const el = railRef.current
+    if (el === null) return
+    const measure = () => {
+      // Stick top may already be applied; cap from the rail's current top
+      // down to the visible clip edge so overflow activates on tall pages.
+      const top = el.getBoundingClientRect().top
+      if (top <= 0 && el.offsetParent === null) {
+        // display:none (narrow layout) — skip until the rail is shown.
+        return
+      }
+      const next = Math.floor(visibleBottomOf(el) - top - 8)
+      setRailMaxHeight(next > 80 ? next : 80)
+    }
+    measure()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    // Observe the rail itself so narrow→wide (display:none → flex) remeasures.
+    observer?.observe(el)
+    observer?.observe(document.documentElement)
+    const port = el.parentElement
+    if (port !== null) observer?.observe(port)
+    window.addEventListener('resize', measure)
+    // Capture: body scroll moves the rail before it sticks, and after it sticks
+    // sticky top changes — both need a fresh cap.
+    window.addEventListener('scroll', measure, true)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', measure)
+      window.removeEventListener('scroll', measure, true)
     }
   }, [mode, categories, data])
   const counts = useMemo(() => {
@@ -68,10 +124,17 @@ export function CategoryRail({
     )
   }
   return (
-    <nav className={css.categoryRail} aria-label={t('tabDiscover')}>
-      {item('all', t('all'), data.count, css.railItem)}
-      {recommended}
-      {categories.map(id => item(id, categoryLabel(data.categories, id, lang), counts.get(id) ?? 0, css.railItem))}
+    <nav ref={railRef} className={css.categoryRail} aria-label={t('tabDiscover')}>
+      {/* Scroll lives on the inner box with a measured max-height. Putting
+          overflow on the sticky nav itself can steal wheel events from .body. */}
+      <div
+        className={css.categoryRailScroll}
+        style={railMaxHeight === null ? undefined : { maxHeight: railMaxHeight }}
+      >
+        {item('all', t('all'), data.count, css.railItem)}
+        {recommended}
+        {categories.map(id => item(id, categoryLabel(data.categories, id, lang), counts.get(id) ?? 0, css.railItem))}
+      </div>
     </nav>
   )
 }

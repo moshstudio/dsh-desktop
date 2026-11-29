@@ -133,6 +133,18 @@ window.__ModuleLoader__.load({
       return status?.installed && /^1[.]\d+[.]\d+(?:[-+].*)?$/.test(status.installedVersion || '')
     }
 
+    // Workbenches owns the shared Harness restart banner; publish through the
+    // same event account/image use instead of the removed HTTP status route.
+    function requestMarketRestart() {
+      try {
+        window.dispatchEvent(new window.CustomEvent('dsh-desktop-restart-required', {
+          detail: { source: 'market', restartRequired: true }
+        }))
+      } catch {
+        // Package change already succeeded; a missing notice must not undo it.
+      }
+    }
+
     function createMarketController(ctx) {
       let disposed = false
       let ticket = 0
@@ -197,12 +209,14 @@ window.__ModuleLoader__.load({
           failure = message(error)
         }
         if (disposed) { busy = false; return }
+        const application = failure ? undefined : value.restartRequired ? 'restart-required' : value.application
         // Show an actionable terminal state even when the inventory refresh fails.
         publish({ status: { ...snapshot.status,
           phase: failure ? 'error' : operation === 'remove' ? 'uninstalled' : 'installed',
-          application: failure ? undefined : value.restartRequired ? 'restart-required' : value.application,
+          application,
           enabled: operation === 'update' ? selected : !failure && operation !== 'remove',
           installedVersion: value?.version || snapshot.status?.installedVersion } })
+        if (!failure && (application === 'restart-required' || operation === 'remove')) requestMarketRestart()
         await refresh()
         if (failure) publish({ error: failure })
         busy = false

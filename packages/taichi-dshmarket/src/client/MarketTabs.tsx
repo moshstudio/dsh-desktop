@@ -343,7 +343,7 @@ export function DiscoverTab({ c }: { c: DiscoverTabCtx }) {
                   t={t}
                 />
                 </div>
-                <Button variant="ghost" size="sm" className={css.discoverFilterToggle} aria-expanded={filtersOpen} onClick={() => setFiltersOpen(open => !open)}>{t('filtersButton')}</Button>
+                <Button variant="ghost" size="sm" className={`${css.discoverFilterToggle} ${css.searchRowControl}`} aria-expanded={filtersOpen} onClick={() => setFiltersOpen(open => !open)}>{t('filtersButton')}</Button>
               </div>
               <CategoryRail mode="chips" data={data} categories={categories} cat={cat} lang={lang} onSelect={setCat} t={t} />
               <ActiveFilters

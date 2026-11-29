@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Input, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Input } from '@deepseek-ai/dsh-client-ui-primitives'
 import css from './Market.module.css'
-import { IconQuestionOutline14, IconSearchOutline16 } from './icons.ts'
+import { IconSearchOutline16 } from './icons.ts'
 import { HostSwitch } from './optional-primitives.ts'
 import type { Translate } from './market-data.ts'
 
@@ -146,9 +146,6 @@ export function SearchInput({ value, onCommit, className, placeholder, resetToke
     </div>
     {ai !== undefined && (
       <span className={aiPlacement === 'beside' ? `${css.aiGroup} ${css.aiGroupBeside}` : css.aiGroup} onMouseDown={event => event.preventDefault()}>
-        <Tooltip label={t('aiSearchHelp')} side="bottom" delayMs={150} portal maxWidth={320}>
-          <span className={css.aiHelp} tabIndex={0} aria-label={t('aiSearchHelp')}><IconQuestionOutline14 size={14} /></span>
-        </Tooltip>
         <span className={css.aiLabel}>{t('aiSearchLabel')}</span>
         {(() => {
           const toggleAi = (): void => {

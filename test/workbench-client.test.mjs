@@ -4505,23 +4505,31 @@ describe('local workbench installation restart notice', () => {
     reloaded.dispose(); service.dispose()
   })
 
-  it('merges only explicit market restart requirements and ignores stale responses from an old runtime', async () => {
+  it('shows the shared restart notice for market changes and clears it after a runtime replacement', async () => {
+    vi.useFakeTimers()
     const { service, request } = await fixture()
-    service.restartRuntimeId = 'before'
-    request.mockResolvedValue(Response.json({ phase: 'installed', restartRequired: true }))
-    await service.refreshMarketRestartStatus()
-    expect(service.restartReasons()).toContain('market')
-    const response = deferred()
-    request.mockReturnValue(response.promise)
-    const reading = service.refreshMarketRestartStatus()
-    service.restartRuntimeId = 'after'; service.extraRestartSources.clear()
-    response.resolve(Response.json({ phase: 'installed', restartRequired: true }))
-    await reading
-    expect(service.restartNeeded).toBe(false)
-    request.mockResolvedValue(Response.json({ phase: 'installed', restartRequired: false }))
-    await service.refreshMarketRestartStatus()
-    expect(service.restartNeeded).toBe(false)
-    service.dispose()
+    const listeners = new Set()
+    clientWindow.addEventListener = (type, listener) => { if (type === 'dsh-desktop-restart-required') listeners.add(listener) }
+    clientWindow.removeEventListener = (type, listener) => { if (type === 'dsh-desktop-restart-required') listeners.delete(listener) }
+    request.mockResolvedValue(Response.json({ restartRequired: false, runtimeId: 'before' }))
+    const stop = service.watchRestartStatus()
+    try {
+      await vi.advanceTimersByTimeAsync(0)
+      const emit = detail => { for (const listener of listeners) listener({ detail }) }
+      emit({ source: 'market', restartRequired: true })
+      expect(service.restartNeeded).toBe(true)
+      expect(service.restartReasons()).toContain('market')
+      emit({ source: 'other', restartRequired: true })
+      expect(service.restartReasons()).not.toContain('other')
+      request.mockResolvedValue(Response.json({ restartRequired: false, runtimeId: 'after' }))
+      await service.refreshRestartStatus()
+      expect(service.restartReasons()).not.toContain('market')
+    } finally {
+      stop()
+      delete clientWindow.addEventListener
+      delete clientWindow.removeEventListener
+      service.dispose()
+    }
   })
 
   it('preserves current notice on older hosts/errors and ignores late results after disposal', async () => {

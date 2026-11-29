@@ -176,6 +176,7 @@ export function FilterMenu({
         <Button
           variant="outline"
           size="sm"
+          className={css.searchRowControl}
           icon={open ? <IconChevronUpOutline14 size={14} /> : <IconChevronDownOutline14 size={14} />}
           onClick={() => setOpen(o => !o)}
         >{t('filter')}</Button>
@@ -214,6 +215,7 @@ export function InstalledSortMenu({ value, onChange, t }: { value: InstalledSort
         <Button
           variant="outline"
           size="sm"
+          className={css.searchRowControl}
           icon={open ? <IconChevronUpOutline14 size={14} /> : <IconChevronDownOutline14 size={14} />}
           onClick={() => setOpen(openNow => !openNow)}
         >{t('installedSort')}</Button>

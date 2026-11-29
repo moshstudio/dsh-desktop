@@ -43,7 +43,6 @@ import {
   UNCOMMON_CAPABILITIES,
 } from './MarketCardParts.tsx'
 import { OwnerAvatar, PluginMark, ThemeCover } from './MarketImages.tsx'
-import { CardDesc } from './MarketLayout.tsx'
 import type { MarketStateCtx } from './market-state.tsx'
 import type { MarketGroupsBackupCtx } from './market-groups-backup.ts'
 import type { MarketSyncCtx } from './market-sync.ts'
@@ -598,19 +597,20 @@ export function useMarketRender(c: MarketRenderIn) {
         </label>
       ))
 
-  const installAction = (p: RegistryPlugin) => {
+  const installAction = (p: RegistryPlugin, tone: 'store' | 'quiet' = 'quiet') => {
     const done = doneUrlSet.has(p.url) || hotUrlSet.has(p.url)
     const already = isInstalled(p, catalogInstalled, repoIdentities, data?.plugins, repoHints)
     const busy = busyUrl === p.url
     const record = recordByUrl.get(p.url) ?? null
     const blocked = record !== null && (record.state === 'input' || record.state === 'failed')
     const queued = record !== null && record.state === 'queued'
+    const store = tone === 'store'
     return done
       ? <span className={css.okState}>{t('installedBadge')}</span>
       : already
         ? <span className={css.okState}>{t('alreadyInstalled')}</span>
         : busy
-          ? <Button variant="outline" size="sm" className={css.installBtn} disabled>{t('installing')}</Button>
+          ? <Button variant={store ? 'primary' : 'outline'} size="sm" className={store ? css.storeInstall : css.installBtn} disabled>{t('installing')}</Button>
           : queued
             ? (
                 <button type="button" className={css.cardBlockedMark} onClick={openOperations}>
@@ -632,9 +632,9 @@ export function useMarketRender(c: MarketRenderIn) {
                 )
               : (
                   <Button
-                    variant="outline"
+                    variant={store ? 'primary' : 'outline'}
                     size="sm"
-                    className={css.installBtn}
+                    className={store ? css.storeInstall : css.installBtn}
                     disabled={busyUrl !== null || !envReady}
                     onClick={() => { const hit = data?.plugins.find(entry => entry.url === p.url); if (hit !== undefined) setConfirming(hit) }}
                   >{t('install')}</Button>
@@ -666,6 +666,7 @@ export function useMarketRender(c: MarketRenderIn) {
             </Tooltip>
           )
         : <span className={css.recentMeta}>{meta}</span>
+    const recentTitle = pluginName(p.name, p.npm)
     return (
       <div
         key={p.url}
@@ -676,12 +677,17 @@ export function useMarketRender(c: MarketRenderIn) {
           setConfirming(p)
         }}
       >
-        <div className={css.recentName}>
-          <a className={`${css.nm} ${css.nmLink}`} href={p.url} target="_blank" rel="noreferrer" title={p.name} aria-label={`${p.name} — ${t('repoLink')}`}>
-            {pluginName(p.name, p.npm)}
-          </a>
+        <div className={css.recentBody}>
+          <PluginMark name={recentTitle} icon={p.icon} className={css.recentMark} />
+          <div className={css.recentRead}>
+            <div className={css.recentName}>
+              <a className={`${css.nm} ${css.nmLink}`} href={p.url} target="_blank" rel="noreferrer" title={p.name} aria-label={`${p.name} — ${t('repoLink')}`}>
+                {recentTitle}
+              </a>
+            </div>
+            <p className={css.recentDesc} title={desc}>{desc}</p>
+          </div>
         </div>
-        <p className={css.recentDesc} title={desc}>{desc}</p>
         <div className={css.recentBottom}>
           {metaNode}
           {installAction(p)}
@@ -703,31 +709,56 @@ export function useMarketRender(c: MarketRenderIn) {
     const compatibilityKey = hostCompatibilityKey(p)
     const compatibility = compatibilityKey === null ? undefined : hostCompatibility[compatibilityKey]
     const hostChip = hostRequirementChip(compatibility, compatibilityKey, t)
+    const title = pluginName(p.name, p.npm)
+    const owner = p.owner ?? ''
     return (
-      <div key={p.url} className={blocked ? `${css.card} ${css.cardBlocked}` : css.card}>
-        <div className={css.row1}>
-          {/* Name, then one meta line. Screenshots, categories, comments and
-              the repository stay in the detail dialog and the ··· menu, so
-              the grid card is three bands instead of six. */}
-          <div className={css.cardIdentity}>
-            <div className={`${css.nm} ${css.nmRow}`}>
-              <button type="button" className={css.nmButton} title={p.name} onClick={() => setConfirming(p)}>
-                {pluginName(p.name, p.npm)}
-              </button>
-              {p.deprecated === true && <span className={css.depBadge}>{t('deprecatedBadge')}</span>}
+      <div
+        key={p.url}
+        className={blocked ? `${css.card} ${css.discoverCard} ${css.cardBlocked}` : `${css.card} ${css.discoverCard}`}
+        onClick={event => {
+          const target = event.target
+          if (!(target instanceof Element) || target.closest('button, a')) return
+          setConfirming(p)
+        }}
+      >
+        <div className={css.discoverBody}>
+          <PluginMark name={title} icon={p.icon} className={css.discoverMark} />
+          <div className={css.discoverRead}>
+            <div className={css.storeTitleRow}>
+              <div className={`${css.nm} ${css.nmRow}`}>
+                <button type="button" className={css.nmButton} title={p.name} onClick={() => setConfirming(p)}>
+                  {title}
+                </button>
+              </div>
+              {installAction(p, 'store')}
             </div>
-            <div className={css.byline}>
-              <OwnerAvatar name={p.name} owner={p.owner || ''} icon={p.icon ?? undefined} />
-              <span className={css.owner} title={p.owner}>{p.owner}</span>
-              <CardStats plugin={p} t={t} versionTip={catalogVersionTip} lead={(p.owner ?? '') !== ''} />
+            <div className={css.storeMetaRow}>
+              <div className={css.discoverMeta}>
+                <CardStats plugin={p} t={t} versionTip={catalogVersionTip} lead={false} />
+                {owner !== '' && <span className={css.discoverCat} title={owner}>{owner}</span>}
+                {p.deprecated === true && <span className={css.depBadge}>{t('deprecatedBadge')}</span>}
+              </div>
+              <span className={css.storeQuiet}>
+                {renderFavoriteControl(p.url)}
+                {renderPluginMenu(p, menuKey)}
+              </span>
             </div>
-          </div>
-          <div className={css.cardAction}>
-            {renderPluginMenu(p, menuKey)}
-            {installAction(p)}
           </div>
         </div>
-        {desc !== '' && <CardDesc text={desc} t={t} lines={2} onOpen={() => setConfirming(p)} />}
+        <div className={css.storeCopy}>
+          {hostChip.bad && (
+            <div className={css.storeTools}>
+              <CardTip label={hostChip.title} maxWidth={320}>
+                <span
+                  className={`${css.hostRequirement} ${css.hostRequirementBad}`}
+                  data-status={hostChip.status}
+                  tabIndex={0}
+                >{hostChip.label}</span>
+              </CardTip>
+            </div>
+          )}
+          <p className={hostChip.bad ? `${css.storeBlurb} ${css.storeBlurbTight}` : css.storeBlurb}>{desc}</p>
+        </div>
         {p.deprecated === true && (
           <div className={css.deprecate}>
             <div className={css.depLine}>
@@ -738,17 +769,6 @@ export function useMarketRender(c: MarketRenderIn) {
                 </a>
               )}
             </div>
-          </div>
-        )}
-        {hostChip.bad && (
-          <div className={css.cardChip}>
-            <CardTip label={hostChip.title} maxWidth={320}>
-              <span
-                className={`${css.hostRequirement} ${css.hostRequirementBad}`}
-                data-status={hostChip.status}
-                tabIndex={0}
-              >{hostChip.label}</span>
-            </CardTip>
           </div>
         )}
         {busy && (
@@ -773,7 +793,7 @@ export function useMarketRender(c: MarketRenderIn) {
 
   /**
    * Discover catalog card. The name and the empty area open the detail page.
-   * Version and downloads sit on the meta line; stars stay in the detail page.
+   * Version, downloads and category share one subtitle line beside the icon.
    */
   const discoverCard = (p: RegistryPlugin, reason?: string, menuKey = p.url) => {
     const desc = reason || p.description?.[lang] || p.description?.en || ''
@@ -785,12 +805,9 @@ export function useMarketRender(c: MarketRenderIn) {
     const hostChip = hostRequirementChip(compatibility, compatibilityKey, t)
     const categoryId = primaryCategoryId(p)
     const category = categoryId === null || data === null ? '' : categoryLabel(data.categories, categoryId, lang)
-    const owner = p.owner ?? ''
     const title = pluginName(p.name, p.npm)
     const installedAlready = isInstalled(p, catalogInstalled, repoIdentities, data?.plugins, repoHints)
     const urgent = hasCardUrgent(p)
-    const metaParts = [category, owner].filter(part => part !== '')
-    const hasFigures = (typeof p.version === 'string' && p.version !== '') || downloadStatistic(p) !== null
     return (
       <div
         key={p.url}
@@ -804,39 +821,48 @@ export function useMarketRender(c: MarketRenderIn) {
         <div className={css.discoverBody}>
           <PluginMark name={title} icon={p.icon} className={css.discoverMark} />
           <div className={css.discoverRead}>
-            <div className={`${css.nm} ${css.nmRow}`}>
-              <button type="button" className={css.nmButton} title={p.name} onClick={() => setConfirming(p)}>
-                {title}
-              </button>
+            <div className={css.storeTitleRow}>
+              <div className={`${css.nm} ${css.nmRow}`}>
+                <button type="button" className={css.nmButton} title={p.name} onClick={() => setConfirming(p)}>
+                  {title}
+                </button>
+              </div>
+              {installAction(p, 'store')}
             </div>
-            {(p.deprecated === true || installedAlready || urgent) && (
-              <div className={css.discoverStatus}>
+            <div className={css.storeMetaRow}>
+              <div className={css.discoverMeta}>
+                <CardStats plugin={p} t={t} versionTip={catalogVersionTip} lead={false} />
+                {category !== '' && <span className={css.discoverCat}>{category}</span>}
                 {p.deprecated === true && <span className={css.depBadge}>{t('deprecatedBadge')}</span>}
                 {installedAlready && <span className={css.depBadge}>{t('alreadyInstalled')}</span>}
-                {urgent && (
-                  <CardTip label={t('cardUrgent')} maxWidth={280}>
-                    <span className={css.depBadge} tabIndex={0}>{t('cardUrgent')}</span>
-                  </CardTip>
-                )}
               </div>
-            )}
-            {desc !== '' && <p className={css.discoverPurpose} title={desc}>{desc}</p>}
-            {(metaParts.length > 0 || hasFigures || hostChip.bad) && (
-              <div className={css.discoverMeta}>
-                {metaParts.length > 0 && <span className={css.discoverCat}>{metaParts.join(' · ')}</span>}
-                <CardStats plugin={p} t={t} versionTip={catalogVersionTip} lead={metaParts.length > 0} stars={false} />
-                {hostChip.bad && (
-                  <CardTip label={hostChip.title} maxWidth={320}>
-                    <span
-                      className={`${css.hostRequirement} ${css.hostRequirementBad}`}
-                      data-status={hostChip.status}
-                      tabIndex={0}
-                    >{hostChip.label}</span>
-                  </CardTip>
-                )}
-              </div>
-            )}
+              <span className={css.storeQuiet}>
+                {renderFavoriteControl(p.url)}
+                {renderPluginMenu(p, menuKey)}
+              </span>
+            </div>
           </div>
+        </div>
+        <div className={css.storeCopy}>
+          {(urgent || hostChip.bad) && (
+            <div className={css.storeTools}>
+              {urgent && (
+                <CardTip label={t('cardUrgent')} maxWidth={280}>
+                  <span className={css.depBadge} tabIndex={0}>{t('cardUrgent')}</span>
+                </CardTip>
+              )}
+              {hostChip.bad && (
+                <CardTip label={hostChip.title} maxWidth={320}>
+                  <span
+                    className={`${css.hostRequirement} ${css.hostRequirementBad}`}
+                    data-status={hostChip.status}
+                    tabIndex={0}
+                  >{hostChip.label}</span>
+                </CardTip>
+              )}
+            </div>
+          )}
+          <p className={(urgent || hostChip.bad) ? `${css.storeBlurb} ${css.storeBlurbTight}` : css.storeBlurb}>{desc}</p>
         </div>
         {busy && (
           <div className={css.progress}>
@@ -854,13 +880,6 @@ export function useMarketRender(c: MarketRenderIn) {
             </div>
           </div>
         )}
-        <div className={css.discoverFoot}>
-          <span className={css.discoverTools}>
-            {renderFavoriteControl(p.url)}
-            {renderPluginMenu(p, menuKey)}
-          </span>
-          {installAction(p)}
-        </div>
       </div>
     )
   }

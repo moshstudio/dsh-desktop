@@ -177,6 +177,11 @@ function render(): void {
   description.textContent =
     status.phase === 'error' && failureText ? failureText : status.phase === 'up-to-date' ? (t('latest')) : !centered && status.phase === 'available' ? (releaseNotes?.split('\n').find(line => line.trim()) || headline.description) : headline.description
   if (description.textContent) body.appendChild(description)
+  if (['available', 'downloading', 'downloaded', 'external-download'].includes(status.phase)) {
+    const unsigned = element('p', 'description unsigned-notice')
+    unsigned.textContent = t('unsignedNotice')
+    body.appendChild(unsigned)
+  }
 
   if (centered && status.phase === 'available') {
     const label = element('p', 'notes-label')
@@ -207,7 +212,7 @@ function render(): void {
 
   if (status.phase === 'available') {
     const actions = element('div', 'actions')
-    const accept = button(t('update'), 'primary')
+    const accept = button(t(status.delivery === 'external' ? 'openDownload' : 'update'), 'primary')
     accept.disabled = accepting
     accept.addEventListener('click', () => {
       accepting = true
@@ -228,6 +233,16 @@ function render(): void {
   if (status.phase === 'downloading') {
     const actions = element('div', 'actions')
     if (!centered) actions.appendChild(skipButton(status))
+    if (centered) body.appendChild(actions)
+    else row.appendChild(actions)
+  }
+
+  if (status.phase === 'external-download') {
+    const actions = element('div', 'actions')
+    const done = button(t('ok'), 'primary')
+    done.addEventListener('click', dismissCurrent)
+    if (!centered) actions.appendChild(skipButton(status))
+    actions.appendChild(done)
     if (centered) body.appendChild(actions)
     else row.appendChild(actions)
   }
@@ -600,6 +615,7 @@ const styles = `
   .confirm { margin-top:24px; }
   .notification .actions { margin:0; flex:none; align-items:center; }
   .notification .description { display:inline; font-size:12px; }
+  .unsigned-notice, .notification .unsigned-notice { display:block; margin-top:4px; }
   .notification .details { display:inline; min-height:24px; font-size:12px; margin-left:4px; }
   .notification .body { overflow-wrap:anywhere; }
   .about-overlay { width:100%; }

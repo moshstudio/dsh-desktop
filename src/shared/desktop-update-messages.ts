@@ -59,7 +59,12 @@ const en = {
   starting: 'Starting 太极-dsh',
   firstLaunch: 'First launch may take a moment.',
   stalled: 'Startup is taking longer than usual',
-  stillLoading: 'Still loading. You can keep waiting; the app continues on its own once ready.'
+  stillLoading: 'Still loading. You can keep waiting; the app continues on its own once ready.',
+  openDownload: 'Open download',
+  externalOffer: 'Download {version} in your browser, then install it yourself.',
+  externalOpened: 'Download opened',
+  externalInstall: 'The installer was opened in your browser. Install it yourself; this app will not show download progress.',
+  unsignedNotice: 'This package is not code-signed. The system may warn before it opens.'
 } as const
 export type UpdateMessageKey = keyof typeof en
 type Messages = Record<UpdateMessageKey, string>
@@ -125,7 +130,12 @@ const messages: Record<DesktopLocale, Messages> = {
     starting: '正在启动 太极-dsh',
     firstLaunch: '首次启动可能需要一点时间。',
     stalled: '启动时间较长',
-    stillLoading: '仍在加载，可以继续等待；准备就绪后会自动进入。'
+    stillLoading: '仍在加载，可以继续等待；准备就绪后会自动进入。',
+    openDownload: '前往下载',
+    externalOffer: '请在浏览器中下载 {version}，然后手动安装。',
+    externalOpened: '已打开下载',
+    externalInstall: '已在浏览器中打开安装包。请手动安装；应用内不会显示下载进度。',
+    unsignedNotice: '安装包未代码签名，系统可能在打开前发出安全警告。'
   },
   ja: {
     checkForUpdates: '更新を確認…',
@@ -186,7 +196,12 @@ const messages: Record<DesktopLocale, Messages> = {
     starting: '太极-dsh を起動中',
     firstLaunch: '初回起動には時間がかかる場合があります。',
     stalled: '起動に通常より時間がかかっています',
-    stillLoading: '読み込み中です。そのままお待ちください。準備ができると自動的に進みます。'
+    stillLoading: '読み込み中です。そのままお待ちください。準備ができると自動的に進みます。',
+    openDownload: 'ダウンロードを開く',
+    externalOffer: '{version} をブラウザでダウンロードし、手動でインストールしてください。',
+    externalOpened: 'ダウンロードを開きました',
+    externalInstall: 'インストーラーをブラウザで開きました。手動でインストールしてください。アプリ内にダウンロード進捗は表示されません。',
+    unsignedNotice: 'このパッケージはコード署名されていません。開く前にシステムが警告することがあります。'
   },
   es: {
     checkForUpdates: 'Buscar actualizaciones…',
@@ -247,7 +262,12 @@ const messages: Record<DesktopLocale, Messages> = {
     starting: 'Iniciando 太极-dsh',
     firstLaunch: 'El primer inicio puede tardar un momento.',
     stalled: 'El inicio está tardando más de lo habitual',
-    stillLoading: 'Sigue cargando. Puedes esperar; la aplicación continuará automáticamente cuando esté lista.'
+    stillLoading: 'Sigue cargando. Puedes esperar; la aplicación continuará automáticamente cuando esté lista.',
+    openDownload: 'Abrir descarga',
+    externalOffer: 'Descarga {version} en el navegador e instálala manualmente.',
+    externalOpened: 'Descarga abierta',
+    externalInstall: 'El instalador se abrió en el navegador. Instálalo manualmente; la aplicación no mostrará el progreso.',
+    unsignedNotice: 'Este paquete no está firmado. El sistema puede advertirte antes de abrirlo.'
   },
   fr: {
     checkForUpdates: 'Rechercher des mises à jour…',
@@ -308,7 +328,12 @@ const messages: Record<DesktopLocale, Messages> = {
     starting: 'Démarrage de 太极-dsh',
     firstLaunch: 'Le premier lancement peut prendre un moment.',
     stalled: 'Le démarrage prend plus de temps que prévu',
-    stillLoading: 'Chargement en cours. Vous pouvez patienter ; l’application continuera automatiquement une fois prête.'
+    stillLoading: 'Chargement en cours. Vous pouvez patienter ; l’application continuera automatiquement une fois prête.',
+    openDownload: 'Ouvrir le téléchargement',
+    externalOffer: 'Téléchargez {version} dans le navigateur, puis installez-le vous-même.',
+    externalOpened: 'Téléchargement ouvert',
+    externalInstall: 'L’installateur a été ouvert dans le navigateur. Installez-le vous-même ; l’application n’affiche pas la progression.',
+    unsignedNotice: 'Ce paquet n’est pas signé. Le système peut afficher un avertissement avant l’ouverture.'
   },
   de: {
     checkForUpdates: 'Nach Updates suchen…',
@@ -369,7 +394,12 @@ const messages: Record<DesktopLocale, Messages> = {
     starting: '太极-dsh wird gestartet',
     firstLaunch: 'Der erste Start kann etwas dauern.',
     stalled: 'Der Start dauert länger als gewöhnlich',
-    stillLoading: 'Wird noch geladen. Du kannst warten; die Anwendung fährt automatisch fort, sobald sie bereit ist.'
+    stillLoading: 'Wird noch geladen. Du kannst warten; die Anwendung fährt automatisch fort, sobald sie bereit ist.',
+    openDownload: 'Download öffnen',
+    externalOffer: '{version} im Browser laden und anschließend selbst installieren.',
+    externalOpened: 'Download geöffnet',
+    externalInstall: 'Das Installationsprogramm wurde im Browser geöffnet. Bitte selbst installieren; die App zeigt keinen Fortschritt.',
+    unsignedNotice: 'Dieses Paket ist nicht codesigniert. Das System kann vor dem Öffnen warnen.'
   },
   ru: {
     checkForUpdates: 'Проверить обновления…',
@@ -430,7 +460,12 @@ const messages: Record<DesktopLocale, Messages> = {
     starting: 'Запуск 太极-dsh',
     firstLaunch: 'Первый запуск может занять некоторое время.',
     stalled: 'Запуск занимает больше времени, чем обычно',
-    stillLoading: 'Загрузка продолжается. Можно подождать: приложение откроется автоматически, когда будет готово.'
+    stillLoading: 'Загрузка продолжается. Можно подождать: приложение откроется автоматически, когда будет готово.',
+    openDownload: 'Открыть загрузку',
+    externalOffer: 'Скачайте {version} в браузере и установите вручную.',
+    externalOpened: 'Загрузка открыта',
+    externalInstall: 'Установщик открыт в браузере. Установите его вручную; приложение не показывает ход загрузки.',
+    unsignedNotice: 'Пакет не подписан. Система может предупредить перед открытием.'
   },
   pt: {
     checkForUpdates: 'Verificar atualizações…',
@@ -491,7 +526,12 @@ const messages: Record<DesktopLocale, Messages> = {
     starting: 'Iniciando 太极-dsh',
     firstLaunch: 'A primeira inicialização pode levar um momento.',
     stalled: 'A inicialização está demorando mais que o normal',
-    stillLoading: 'Ainda carregando. Você pode aguardar; o aplicativo continuará automaticamente quando estiver pronto.'
+    stillLoading: 'Ainda carregando. Você pode aguardar; o aplicativo continuará automaticamente quando estiver pronto.',
+    openDownload: 'Abrir download',
+    externalOffer: 'Baixe {version} no navegador e instale manualmente.',
+    externalOpened: 'Download aberto',
+    externalInstall: 'O instalador foi aberto no navegador. Instale manualmente; o aplicativo não mostra o progresso.',
+    unsignedNotice: 'Este pacote não tem assinatura de código. O sistema pode avisar antes de abrir.'
   }
 }
 

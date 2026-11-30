@@ -73,6 +73,16 @@ it('preserves startup source and release notes through download completion', () 
   expect(reduceUpdateStatus(status, { type: 'present-manual' })).toMatchObject({ phase: 'downloaded', source: 'manual', manual: true, releaseNotes: 'Fixes' })
 })
 
+it('records an external download without a progress percentage', () => {
+  let status = reduceUpdateStatus(initialUpdateStatus('1.0.0'), { type: 'check', manual: true })
+  status = reduceUpdateStatus(status, { type: 'available', version: '1.2.0', delivery: 'external' })
+  expect(status).toMatchObject({ phase: 'available', delivery: 'external', availableVersion: '1.2.0', manual: true })
+  status = reduceUpdateStatus(status, { type: 'external-download', version: '1.2.0' })
+  expect(status.phase).toBe('external-download')
+  expect(status.percent).toBeUndefined()
+  expect(status.delivery).toBe('external')
+})
+
 it('normalizes only supported release notes and bounds external text', () => {
   expect(normalizeReleaseNotes([{ note: 'first' }, { note: 4 }, null, { note: 'second' }])).toBe('first\n\nsecond')
   expect(normalizeReleaseNotes(' A\r\nB ')).toBe('A\nB')

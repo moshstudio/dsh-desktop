@@ -556,7 +556,7 @@
     "win": {
       "icon": "build/icon.ico",
       "executableName": "taichi-dsh",
-      "verifyUpdateCodeSignature": true,
+      "verifyUpdateCodeSignature": false,
       "signtoolOptions": {
         "publisherName": "陌上网络",
         "signingHashAlgorithms": [

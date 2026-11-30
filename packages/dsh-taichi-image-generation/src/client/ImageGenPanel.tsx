@@ -5506,15 +5506,14 @@ export function ImageGenPanel(props: {
               </div>
               <div className={css.lightboxTools} role="group" aria-label={tt('preview.zoomControls')}>
                 <button type="button" className={css.lightboxTool} aria-label={tt('preview.zoomOut')} title={tt('preview.zoomOut')} disabled={previewScale <= PREVIEW_SCALE_MIN} onClick={() => { zoomPreview(previewViewRef.current.scale / PREVIEW_ZOOM_FACTOR, null) }}>
-                  <svg viewBox="0 0 16 16" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.2"/><path d="M4.8 7h4.4M13 13l-2.8-2.8"/></svg>
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.2"/><path d="M4.8 7h4.4M13 13l-2.8-2.8"/></svg>
                 </button>
                 <button type="button" className={css.lightboxZoomLevel} aria-label={tt('preview.zoomReset')} title={tt('preview.zoomReset')} onClick={() => { zoomPreview(1, null) }}>
                   {tt('preview.zoomLevel', { percent: Math.round(previewScale * 100) })}
                 </button>
                 <button type="button" className={css.lightboxTool} aria-label={tt('preview.zoomIn')} title={tt('preview.zoomIn')} disabled={previewScale >= PREVIEW_SCALE_MAX} onClick={() => { zoomPreview(previewViewRef.current.scale * PREVIEW_ZOOM_FACTOR, null) }}>
-                  <svg viewBox="0 0 16 16" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.2"/><path d="M7 4.8v4.4M4.8 7h4.4M13 13l-2.8-2.8"/></svg>
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.2"/><path d="M7 4.8v4.4M4.8 7h4.4M13 13l-2.8-2.8"/></svg>
                 </button>
-                <span className={css.lightboxZoomHint} data-preview-zoom-hint="">{tt('preview.wheelHint')}</span>
               </div>
               {previewCaption !== null ? (
                 <div className={css.lightboxCaptionRow}>

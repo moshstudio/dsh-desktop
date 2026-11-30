@@ -39,9 +39,21 @@ export interface RecommendCandidate {
 }
 
 /**
- * Highest-download plugins the user has not installed, skipping anything the
- * recent strip is already showing. `ranked` is the catalog in display order;
- * this only filters and caps, so the download sort stays with the caller.
+ * 「推荐安装」只取太极网关私有目录条目（调用方用验签信封判断）。
+ * 保留 `ranked` 顺序；不与「最近收录」去重——私有条目很少时去重会挤空该条带。
+ */
+export function selectPrivateRecommendRanked<T extends { url: string }>(
+  ranked: readonly T[],
+  isPrivateSigned: (url: string) => boolean,
+): T[] {
+  return ranked.filter(plugin => isPrivateSigned(plugin.url))
+}
+
+/**
+ * Cap and drop installed / blocked / deprecated entries from a ranked list.
+ * `ranked` is already in display order; this only filters and caps.
+ * For private-catalog recommend: empty `excludeUrls`, and `installed: () => false`
+ * so the gateway list stays visible when its only entries are already installed.
  */
 export function recommendedToInstall<T extends RecommendCandidate>(
   ranked: readonly T[],

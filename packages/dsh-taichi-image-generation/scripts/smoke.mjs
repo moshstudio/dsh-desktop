@@ -8219,7 +8219,7 @@ await check('E1 client apply mounts the sidebar entry and studio (jsdom)', async
     const inspirationWall = jsdomDocument.querySelector('[aria-label="灵感案例"]')
     assert.ok(inspirationWall !== null, 'inspiration wall rendered on the empty canvas')
     const shuffleButton = [...inspirationWall.querySelectorAll('button')]
-      .find(button => button.textContent?.includes('随机'))
+      .find(button => button.textContent?.includes('下一批'))
     assert.ok(shuffleButton !== undefined, 'inspiration shuffle action rendered')
     const inspirationTile = [...inspirationWall.querySelectorAll('button')]
       .find(button => button.textContent?.includes('Template poster'))

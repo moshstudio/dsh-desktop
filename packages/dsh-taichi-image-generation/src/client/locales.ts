@@ -1277,7 +1277,6 @@ export const zh = {
   'preview.zoomOut': '缩小',
   'preview.zoomReset': '重置缩放',
   'preview.zoomLevel': '{percent}%',
-  'preview.wheelHint': '滚轮缩放，Ctrl/⌘ + 滚轮平移',
   'preview.copyPrompt': '复制提示词',
   'preview.copied': '已复制',
   'preview.addToEdit': '添加到图生图',
@@ -1521,7 +1520,7 @@ export const zh = {
   'templates.featured': '精选',
   // inspiration wall (studio empty state)
   'inspiration.title': '灵感案例',
-  'inspiration.shuffle': '随机',
+  'inspiration.shuffle': '下一批',
   'inspiration.shuffling': '换一批…',
   'inspiration.useHint': '点击使用该提示词',
   // channel management
@@ -3587,7 +3586,6 @@ export const en: Record<keyof typeof zh, string> = {
   'preview.zoomOut': 'Zoom out',
   'preview.zoomReset': 'Reset zoom',
   'preview.zoomLevel': '{percent}%',
-  'preview.wheelHint': 'Scroll to zoom, Ctrl/⌘ + scroll to pan',
   'preview.copyPrompt': 'Copy prompt',
   'preview.copied': 'Copied',
   'preview.addToEdit': 'Add to image to image',
@@ -5893,7 +5891,6 @@ export const ru: Record<keyof typeof zh, string> = {
   'preview.zoomOut': 'Уменьшить',
   'preview.zoomReset': 'Сбросить масштаб',
   'preview.zoomLevel': '{percent}%',
-  'preview.wheelHint': 'Прокрутка — масштаб, Ctrl/⌘ + прокрутка — панорама',
   'preview.copyPrompt': 'Копировать промпт',
   'preview.copied': 'Скопировано',
   'preview.addToEdit': 'В режим img2img',

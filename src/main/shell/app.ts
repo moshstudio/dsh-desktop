@@ -816,7 +816,17 @@ async function main(): Promise<void> {
   const desktopStorage = new DesktopStorageManager(projectDir, {
     onError: (error, context) => { console.error(`[desktop-storage] ${context}:`, error) }
   })
-  if (!safeMode) await prepareGenerationsForLaunch(dshHome, line => { console.error(line) }, 'desktop')
+  /**
+   * Deferred generation updates only rewrite `desired` while Harness runs.
+   * Project them before every Host start — cold launch and Harness restart —
+   * so "Restart Harness" applies package-moved replacements instead of leaving
+   * pending updates and a blank window recovery dialog.
+   */
+  async function projectGenerationsBeforeHostStart(): Promise<void> {
+    if (safeMode) return
+    await prepareGenerationsForLaunch(dshHome, line => { console.error(line) }, 'desktop')
+  }
+  await projectGenerationsBeforeHostStart()
   flushOnClose = () => { desktopStorage.flushSync() }
   const runtimeDir = app.getAppPath()
   const hostEntry = fileURLToPath(new URL('./host.js', import.meta.url))
@@ -971,6 +981,7 @@ async function main(): Promise<void> {
         }),
         restartHost: async () => {
           try {
+            await projectGenerationsBeforeHostStart()
             await currentBackend.start(prepareHostAccount)
           } catch (error: unknown) {
             // The failed retry publishes its own error. Do not enqueue it here.
@@ -1328,6 +1339,7 @@ async function main(): Promise<void> {
       stop: () => backend.stop(),
       start: async () => {
         try {
+          await projectGenerationsBeforeHostStart()
           await backend.start(prepareHostAccount)
         } catch (error: unknown) {
           console.error(error)

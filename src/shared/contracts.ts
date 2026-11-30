@@ -28,6 +28,7 @@ export type UpdatePhase =
   | 'downloading'
   | 'downloaded'
   | 'up-to-date'
+  | 'external-download'
   | 'error'
   | 'unsupported'
 
@@ -38,6 +39,8 @@ export interface UpdateStatus {
   percent?: number
   message?: string
   manual: boolean
+  /** `external` opens a browser download; omitted means the Windows in-app installer. */
+  delivery?: 'external'
   source?: 'startup' | 'runtime' | 'manual'
   /** Changes only when the user explicitly requests another presentation. */
   presentationId?: number

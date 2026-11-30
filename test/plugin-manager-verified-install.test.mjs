@@ -104,6 +104,46 @@ describe('Plugin Manager verified install boundary', () => {
     expect(backend.install).not.toHaveBeenCalled()
   })
 
+  /**
+   * Plugins detail → Update calls updateBundle. Desktop has no HMR, so the Host
+   * installs over the running package. The verified-install patch requires
+   * replace + expectedName for that shape; without them the dialog shows
+   * "未被移除，仍在使用 / already-installed".
+   */
+  it('updateBundle without HMR replaces an installed registry package in place', async () => {
+    const { manager, backend } = await fixture({ installed: true })
+    const packageBackend = manager.ownerContext.get('profileBundlePackageBackend')
+    manager.ownerContext.get = name => name === 'profileBundlePackageBackend' ? packageBackend : undefined
+    manager.listBundles = async () => [{
+      name: 'demo-plugin',
+      installed: true,
+      availability: 'profile',
+      official: false,
+      version: '1.0.0',
+      source: 'demo-plugin@1.0.0',
+      enabled: true,
+    }]
+    manager.checkRegistryUpdate = async () => ({
+      spec: 'demo-plugin@2.0.0',
+      registry: undefined,
+      saveExact: true,
+    })
+    const outcome = await manager.updateBundle('demo-plugin', '2.0.0')
+    // Without HMR the Host keeps the old modules until restart; a successful
+    // in-place replace reports restart-required rather than applied.
+    expect(outcome).toMatchObject({
+      from: '1.0.0',
+      to: '2.0.0',
+      step: 'install',
+      result: { application: 'restart-required', version: '2.0.0' },
+    })
+    expect(outcome.restore).toBeUndefined()
+    expect(backend.install).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      expectedName: 'demo-plugin',
+      expectedVersion: '2.0.0',
+    }))
+  })
+
   it.each([
     ['other-plugin@2.0.0', verified],
     ['demo-plugin@2.0.0', { replace: true }],

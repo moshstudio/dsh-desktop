@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   HARNESS_APP_URL,
@@ -205,5 +207,31 @@ describe('harness restart navigation', () => {
     expect(recovered).toBe(false)
     expect(sessions.resumeUrl(second.id)).toBe('dsh-app://app/second?y=2')
     expect(sessions.isCurrent(second.id)).toBe(true)
+  })
+
+  it('projects deferred generations before every Host start on Harness restart', async () => {
+    // Package-moved updates only rewrite desired while Host runs. Without this
+    // wire, Restart Harness leaves pending generations and resume can fall into
+    // the native "窗口暂时无法显示" recovery dialog.
+    const source = await readFile(join(import.meta.dirname, '../../src/main/shell/app.ts'), 'utf8')
+    expect(source).toContain('async function projectGenerationsBeforeHostStart()')
+    const steps = source.indexOf('function harnessRestartSteps(sessionId: number)')
+    const start = source.indexOf('start: async () => {', steps)
+    const resume = source.indexOf('resume: async id => {', start)
+    expect(steps).toBeGreaterThan(-1)
+    expect(start).toBeGreaterThan(steps)
+    expect(resume).toBeGreaterThan(start)
+    const harnessStart = source.slice(start, resume)
+    expect(harnessStart).toContain('await projectGenerationsBeforeHostStart()')
+    expect(harnessStart.indexOf('projectGenerationsBeforeHostStart()'))
+      .toBeLessThan(harnessStart.indexOf('await backend.start('))
+    const restartHost = source.indexOf('restartHost: async () => {')
+    const finishRestart = source.indexOf('finishRestart:', restartHost)
+    expect(restartHost).toBeGreaterThan(-1)
+    expect(finishRestart).toBeGreaterThan(restartHost)
+    const recoveryStart = source.slice(restartHost, finishRestart)
+    expect(recoveryStart).toContain('await projectGenerationsBeforeHostStart()')
+    expect(recoveryStart.indexOf('projectGenerationsBeforeHostStart()'))
+      .toBeLessThan(recoveryStart.indexOf('await currentBackend.start('))
   })
 })

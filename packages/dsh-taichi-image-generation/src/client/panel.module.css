@@ -57,6 +57,10 @@
  *                          打开侧边栏 while the sidebar is collapsed. The shell
  *                          draws it at 15, so without this rung the takeover
  *                          covers it and 生图 has no way back to a wide sidebar
+ *   64  shell-overlay     the host AppFrame's `[data-shell-overlay]` layer. The
+ *                          shell draws it at 20, so the RestartNotice (and other
+ *                          shell.overlay contributions) stay trapped under the
+ *                          takeover at 60 unless this rung lifts the layer
  *   70  scrim             the canvas modal scrim
  *   71  popover-raised    the skills menu / dialog above that scrim
  *   72  chat-resizer      the column resize handle, above the takeover
@@ -115,6 +119,12 @@
      it has to clear is a host-facing number. 63, not 61, because every rung in
      this scale is unique — sharing one is the bug the scale prevents. */
   --z-shell-seat: 63;
+  /* AppFrame mounts shell.overlay as `[data-shell-overlay]` at host layer 20.
+     RestartNotice's own thousand-level z-index cannot escape that stacking
+     context, so the takeover (60) covers “有更改需重启 Harness 后生效”. 64
+     clears the seat too — the overlay layer is pointer-events:none except on
+     its children, so the seat stays clickable. */
+  --z-shell-overlay: 64;
   --z-picker-backdrop: 62;
 
   /* popovers and their scrims */
@@ -615,6 +625,17 @@ html[data-dsh-taichi-imagegen-active] .sidebarHistoryHost {
    the takeover's stacking context and never compete with the frame. */
 [data-platform='darwin'] [data-shell-leading] {
   z-index: var(--z-shell-seat);
+}
+
+/* The host AppFrame mounts shell.overlay as `[data-shell-overlay]` at host
+   layer 20 (absolute, inset 0). RestartNotice / market update corner / other
+   shell.overlay contributions paint inside that stacking context, so their
+   own thousand-level z-index cannot clear the studio takeover at 60 — 生图
+   covers the bottom-right “有更改需重启 Harness 后生效” toast the same way
+   it used to cover the window seat. Lift the overlay layer; do not lower
+   --z-takeover. */
+html[data-dsh-taichi-imagegen-active] [data-shell-overlay] {
+  z-index: var(--z-shell-overlay);
 }
 
 /* Lifting the seat alone would leave the studio's first row painted underneath
@@ -3453,18 +3474,7 @@ html[data-dsh-taichi-imagegen-chat-collapsed] [data-dsh-taichi-imagegen-chat-res
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 6px;
-}
-
-/* Says out loud what the wheel does. A modifier nobody is told about is a
-   feature nobody has: the reporter asked for exactly this hint. */
-.lightboxZoomHint {
-  flex: 1 0 100%;
-  margin-left: 0;
-  font-size: 11px;
-  line-height: 1.4;
-  text-align: center;
-  color: color-mix(in srgb, var(--dsw-static-neutral-00) 72%, transparent);
+  gap: 4px;
 }
 
 .lightboxTool,
@@ -3481,20 +3491,20 @@ html[data-dsh-taichi-imagegen-chat-collapsed] [data-dsh-taichi-imagegen-chat-res
 
 .lightboxTool,
 .lightboxZoomLevel {
-  height: 32px;
+  height: 26px;
 }
 
 .lightboxTool {
-  width: 32px;
+  width: 26px;
   border-radius: 50%;
 }
 
 .lightboxZoomLevel {
-  min-width: 58px;
-  padding: 0 9px;
+  min-width: 46px;
+  padding: 0 7px;
   border-radius: 999px;
   font: inherit;
-  font-size: 12px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -3727,17 +3737,11 @@ html[data-dsh-taichi-imagegen-chat-collapsed] [data-dsh-taichi-imagegen-chat-res
   z-index: var(--z-content);
   transform: translateX(-50%);
   width: max-content;
-  /* Centered in the band left of the bottom-right action panel, so a long
-     zoom hint cannot run underneath those buttons. */
   max-width: calc(100% - (var(--preview-rail-width) + 24px) * 2);
-  padding: 8px 12px 6px;
-  border-radius: 16px;
+  padding: 4px 8px;
+  border-radius: 12px;
   background: color-mix(in srgb, var(--dsw-static-neutral-bluish-1000) 42%, transparent);
   backdrop-filter: blur(12px);
-}
-
-.lightboxFigure > .lightboxTools .lightboxZoomHint {
-  white-space: nowrap;
 }
 
 .lightboxFigure > .lightboxCaptionRow {
@@ -3833,16 +3837,6 @@ html[data-dsh-taichi-imagegen-chat-collapsed] [data-dsh-taichi-imagegen-chat-res
     transform: none;
     width: max-content;
     max-width: calc(100% - var(--preview-rail-width) - 28px);
-  }
-
-  .lightboxFigure > .lightboxTools .lightboxZoomHint {
-    white-space: normal;
-  }
-
-  /* No modifier key on a touch screen, and no room for the hint beside the zoom
-     buttons: the gesture there is a pinch, which needs no explaining. */
-  .lightboxZoomHint {
-    display: none;
   }
 }
 

@@ -116,6 +116,15 @@ describe('manual update presentation lifecycle', () => {
     expect(updateHeadline(status, 'zh').title).toBe('检测到新版本 v1.1.0')
     expect(updateHeadline(status, 'en').title).toBe('New version v1.1.0 available')
   })
+
+  it('describes a macOS download as a browser install without progress', () => {
+    const status: UpdateStatus = { ...downloaded, phase: 'available', delivery: 'external' }
+    expect(shouldShowUpdate(status)).toBe(true)
+    expect(updateHeadline(status, 'zh').description).toContain('浏览器')
+    expect(updateHeadline(status, 'en').description.toLowerCase()).toContain('browser')
+    expect(updateMessage({ ...status, phase: 'external-download' }, 'en')).not.toMatch(/%|restart/i)
+    expect(shouldShowUpdate({ ...status, phase: 'external-download' })).toBe(true)
+  })
 })
 
 describe('About rollback choices', () => {

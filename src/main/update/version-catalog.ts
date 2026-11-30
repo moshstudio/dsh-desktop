@@ -45,6 +45,38 @@ export function archiveFeedUrl(version: string): string {
   return `${updateOrigin}/updates/archive/${version}/`
 }
 
+/** Semver without build metadata, safe to place in an archive path segment. */
+function isArchiveVersion(value: string): boolean {
+  return /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/.test(value)
+}
+
+/** macOS user installs download this DMG; they do not use the updater ZIP. */
+export function macInstallerDownloadUrl(version: string, arch: string): string | undefined {
+  if (!isArchiveVersion(version) || (arch !== 'arm64' && arch !== 'x64')) return undefined
+  return `${archiveFeedUrl(version)}dsh-desktop-mac-${arch}.dmg`
+}
+
+/** True only for the DMG this process would open for the current update origin. */
+export function isTrustedMacInstallerUrl(candidate: string): boolean {
+  let url: URL
+  try {
+    url = new URL(candidate)
+  } catch {
+    return false
+  }
+  if (url.username || url.password || url.search || url.hash) return false
+  const match = url.pathname.match(/\/updates\/archive\/([^/]+)\/dsh-desktop-mac-(arm64|x64)\.dmg$/)
+  if (!match) return false
+  let version: string
+  try {
+    version = decodeURIComponent(match[1] ?? '')
+  } catch {
+    return false
+  }
+  const expected = macInstallerDownloadUrl(version, match[2] ?? '')
+  return expected === `${url.origin}${url.pathname}`
+}
+
 /** Split "1.2.3-rc.1" into ([1,2,3], "rc.1"). Non-numeric segments read as 0. */
 function splitVersion(value: string): { nums: number[]; pre: string } {
   const [core = '', ...preParts] = value.trim().split('-')

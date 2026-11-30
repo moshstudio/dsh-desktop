@@ -18,4 +18,15 @@ Harness launch attempts report startup-failure before readiness or harness-crash
 
 Normal will-quit, intentional GPU relaunch, and in-app update install clear the session marker. A leftover session marker is **not** reported as unclean-exit: overwrite installs, forced termination, and first-launch logs that never reached readiness used to look like crashes and opened the consent dialog. Already-queued unclean-exit reports are discarded on flush without asking or uploading. Proven failures (startup-failure, harness-crash, renderer-crash, gpu-crash, main-crash) still require consent. If the app never reaches initialization again, there is no guarantee of delivery. Initialization/reporting failure does not prevent application startup.
 
-This does not yet track installer/download errors or correlate upgrade attempts with installation success. It also does not change signing or update-package verification settings. Real packaged macOS/Windows crash and upgrade acceptance remains separate from unit/build/CI validation.
+This does not yet track installer/download errors or correlate upgrade attempts with installation success. Real packaged macOS/Windows crash and upgrade acceptance remains separate from unit/build/CI validation.
+
+## Unsigned update boundary
+
+Windows in-app updates use the generic feed with code-signature verification disabled. A matching sha512 in `latest.yml` is required; a corrupted package must fail before install. macOS does not call `downloadUpdate` or `quitAndInstall` for a user-accepted update or a history install. It opens `https://<gateway>/updates/archive/<version>/dsh-desktop-mac-<arch>.dmg` only when that URL is the one the current update origin would generate. Recovery rollback still uses the existing installer path and is not part of this unsigned user flow.
+
+Packaged acceptance, not covered by unit tests:
+
+1. Unsigned Windows: automatic check, card, consent, download, restart-install. A feed whose sha512 does not match the bytes fails.
+2. Skipping one version hides it; a manual check can offer it again.
+3. Packaged macOS: a selected version opens the DMG link and never shows in-app download progress or restart-install.
+4. An unpackaged development build does not check automatically.

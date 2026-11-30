@@ -22,7 +22,12 @@ import {
 } from './market-data.ts'
 import { drop, enqueue, type OperationRecord, patch as patchRecord } from './operations.ts'
 import { blockedSessions, withoutHostProjection } from './market-helpers.ts'
-import { catalogCategory, isRecommendedView, recommendedToInstall } from './discover-teasers.ts'
+import {
+  catalogCategory,
+  isRecommendedView,
+  recommendedToInstall,
+  selectPrivateRecommendRanked,
+} from './discover-teasers.ts'
 import { DEFAULT_PAGE_SIZE, RECENT_STRIP_LIMIT } from './market-constants.ts'
 import { usePagination, useShownCount } from './MarketListControls.tsx'
 import { discoveryScan } from './MarketImages.tsx'
@@ -125,14 +130,19 @@ export function useMarketInstall(c: MarketInstallIn) {
     const recent = visiblePlugins(data.plugins, {
       category: 'all', query: '', lang, sort: 'downloads-desc', sinceDays: 7,
     }).filter(plugin => !pluginBlocked(plugin))
-    const ranked = visiblePlugins(data.plugins, {
-      category: 'all', query: '', lang, sort: 'downloads-desc',
-    })
-    const excludeUrls = new Set(recent.slice(0, RECENT_STRIP_LIMIT).map(plugin => plugin.url))
+    // 「推荐安装」= 太极网关私有目录列表（有验签信封），不含官方 awesome 榜。
+    // 已安装也保留：网关条目很少时，跳过已装会把整块滤空（当前仅 official-doc）。
+    // 不与「最近新增」去重：同一插件可同时出现在两块。
+    const ranked = selectPrivateRecommendRanked(
+      visiblePlugins(data.plugins, {
+        category: 'all', query: '', lang, sort: 'downloads-desc',
+      }),
+      url => getPrivateSignature(url) !== undefined,
+    )
     const recommend = recommendedToInstall(ranked, {
-      installed: plugin => isInstalled(plugin, installed, repoIdentities, data.plugins, repoHints),
+      installed: () => false,
       blocked: pluginBlocked,
-      excludeUrls,
+      excludeUrls: new Set(),
       limit: RECENT_STRIP_LIMIT,
     })
     return { recent, recommend }

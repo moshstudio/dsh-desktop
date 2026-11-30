@@ -7,6 +7,7 @@ import {
   parseSavedAiRecommend,
   primaryCategoryId,
   recommendedToInstall,
+  selectPrivateRecommendRanked,
   type RecommendCandidate,
 } from '../packages/taichi-dshmarket/src/client/discover-teasers'
 
@@ -32,6 +33,37 @@ describe('recommendedToInstall', () => {
       limit: 8,
     })
     expect(picked.map(entry => entry.url)).toEqual(['u4', 'u5', 'u6', 'u7', 'u8', 'u9', 'u10', 'u11'])
+  })
+})
+
+describe('selectPrivateRecommendRanked', () => {
+  it('keeps only signed private-catalog urls in ranked order', () => {
+    const ranked = [plugin('official'), plugin('gateway-a'), plugin('gateway-b'), plugin('other')]
+    const privateUrls = new Set(['gateway-a', 'gateway-b'])
+    expect(selectPrivateRecommendRanked(ranked, url => privateUrls.has(url)).map(entry => entry.url))
+      .toEqual(['gateway-a', 'gateway-b'])
+  })
+
+  it('keeps gateway plugins in recommend when they are installed or also in recently-added', () => {
+    const privateRanked = selectPrivateRecommendRanked(
+      [plugin('gateway-doc'), plugin('gateway-extra'), plugin('awesome-top')],
+      url => url.startsWith('gateway-'),
+    )
+    // 网关列表：已安装也展示；与「最近收录」重叠也不去重。
+    const recommend = recommendedToInstall(privateRanked, {
+      installed: entry => entry.url === 'gateway-doc',
+      blocked: () => false,
+      excludeUrls: new Set(),
+      limit: 8,
+    })
+    // installed 过滤器仍生效；私有推荐路径传入 installed: () => false 以保留已装项。
+    expect(recommend.map(entry => entry.url)).toEqual(['gateway-extra'])
+    expect(recommendedToInstall(privateRanked, {
+      installed: () => false,
+      blocked: () => false,
+      excludeUrls: new Set(),
+      limit: 8,
+    }).map(entry => entry.url)).toEqual(['gateway-doc', 'gateway-extra'])
   })
 })
 

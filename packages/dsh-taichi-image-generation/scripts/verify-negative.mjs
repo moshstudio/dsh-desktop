@@ -1054,6 +1054,14 @@ const CASES = [
     expect: /shell window seat is not lifted above the studio takeover|--z-shell-seat is not declared/,
   },
   {
+    name: 'the host shell.overlay falls back under the studio takeover',
+    runner: 'contracts',
+    file: 'src/client/panel.module.css',
+    from: 'html[data-dsh-taichi-imagegen-active] [data-shell-overlay] {\n  z-index: var(--z-shell-overlay);\n}\n',
+    to: '',
+    expect: /host shell\.overlay layer is not lifted above the studio takeover|--z-shell-overlay is not declared/,
+  },
+  {
     name: 'the trash restore button stops carrying its entry id',
     runner: 'smoke',
     file: 'src/client/ImageGenPanel.tsx',

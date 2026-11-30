@@ -9,7 +9,7 @@ export type UpdateLocale = DesktopLocale
 export const UPDATE_ACTION_FAILED = 'dsh-desktop:update-action-failed'
 
 export function shouldShowUpdate(status: UpdateStatus, allowManualPresentation = true): boolean {
-  if (['available', 'downloading', 'downloaded'].includes(status.phase)) return true
+  if (['available', 'downloading', 'downloaded', 'external-download'].includes(status.phase)) return true
   return allowManualPresentation && status.manual && ['checking', 'up-to-date', 'error', 'unsupported'].includes(status.phase)
 }
 
@@ -49,9 +49,13 @@ export function updateHeadline(status: UpdateStatus, locale: UpdateLocale): Upda
   if (status.downgrade && status.availableVersion) return { title: t('downgrading', { version }), description: t('rollingBack', { current: status.currentVersion, version }) }
   switch (status.phase) {
     case 'checking': return { title: t('checking'), description: t('currently', { version: status.currentVersion }) }
-    case 'available': return { title: t('available', { version }), description: t('readyDownload', { version }) }
+    case 'available': return {
+      title: t('available', { version }),
+      description: status.delivery === 'external' ? t('externalOffer', { version }) : t('readyDownload', { version })
+    }
     case 'downloading': return { title: t('downloading'), description: `${version} · ${Math.round(status.percent ?? 0)}%` }
     case 'downloaded': return { title: t('ready'), description: t('nextLaunch', { version }) }
+    case 'external-download': return { title: t('externalOpened'), description: t('externalInstall') }
     case 'up-to-date': return { title: t('upToDate'), description: t('currently', { version: status.currentVersion }) }
     case 'unsupported': return { title: t('unsupported'), description: t('website') }
     case 'error': return { title: t('failed'), description: t('unable') }
@@ -68,9 +72,12 @@ export function updateMessage(status: UpdateStatus, locale: UpdateLocale): strin
   }
   switch (status.phase) {
     case 'checking': return updateText(locale, 'checking') + '…'
-    case 'available': return updateText(locale, 'askUpdate', { version })
+    case 'available': return status.delivery === 'external'
+      ? updateText(locale, 'externalOffer', { version: status.availableVersion ? `v${status.availableVersion}` : '' })
+      : updateText(locale, 'askUpdate', { version })
     case 'downloading': return updateText(locale, 'downloading') + ` ${percent}%`
     case 'downloaded': return updateText(locale, 'downloaded', { version })
+    case 'external-download': return updateText(locale, 'externalInstall')
     case 'up-to-date': return updateText(locale, 'appLatest')
     case 'unsupported': return updateText(locale, 'buildUnsupported')
     case 'error': return updateText(locale, 'unable').replace(/[。.]$/, '')
@@ -144,6 +151,6 @@ export function presentedUpdateMessage(message: string | undefined, locale: Upda
   if (message === 'Desktop update service is unavailable') return updateText(locale, 'serviceUnavailable')
   if (message === 'Updates are available in installed macOS and Windows builds.' || message === 'Update checks are only available in installed macOS and Windows builds.') return updateText(locale, 'buildUnsupported')
   if (message === 'Selected version is not in the release history' || message === '在更新源未找到该版本') return updateText(locale, 'versionsError')
-  if (message === 'Update archive does not match the selected version' || message === 'downloaded-version-mismatch' || message === 'downloaded-update-changed-during-install' || message === 'updater-not-initialized') return updateText(locale, 'actionFailed')
+  if (message === 'Update archive does not match the selected version' || message === 'downloaded-version-mismatch' || message === 'downloaded-update-changed-during-install' || message === 'updater-not-initialized' || message === 'untrusted-update-download-url') return updateText(locale, 'actionFailed')
   return message
 }

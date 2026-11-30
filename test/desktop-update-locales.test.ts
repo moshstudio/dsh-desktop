@@ -8,7 +8,7 @@ import { popupReleaseNotes } from '../src/shared/update-release-notes'
 const locales: DesktopLocale[] = ['zh', 'en', 'ja', 'es', 'fr', 'de', 'ru', 'pt']
 describe('daily update and About translations', () => {
   it.each(locales)('renders all update states and About in %s without unresolved placeholders', locale => {
-    for (const phase of ['checking', 'available', 'downloading', 'downloaded', 'up-to-date', 'unsupported', 'error'] as const) {
+    for (const phase of ['checking', 'available', 'downloading', 'downloaded', 'external-download', 'up-to-date', 'unsupported', 'error'] as const) {
       const status = { phase, currentVersion: '1.0.0', availableVersion: '1.2.0', percent: 42, manual: true }
       for (const text of [updateHeadline(status, locale).title, updateHeadline(status, locale).description, updateMessage(status, locale)]) {
         expect(text).toBeTruthy()

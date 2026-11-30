@@ -15,6 +15,11 @@ import { readFile } from 'node:fs/promises'
 import { basename, dirname, relative, resolve as resolvePath } from 'node:path'
 import { defineConfig } from 'tsdown'
 import { transform } from 'lightningcss'
+import {
+  DEVELOPMENT_GATEWAY_URL,
+  PRIVATE_CATALOG_PATH,
+  PRODUCTION_GATEWAY_URL,
+} from '../../src/shared/taichi-gateway.ts'
 
 const id = 'taichi-dshmarket'
 
@@ -69,7 +74,15 @@ export default defineConfig({
   noExternal: (source: string) => (CLIENT_EXTERNALS.includes(source) ? undefined : true),
   define: {
     'process.env.NODE_ENV': JSON.stringify('production'),
-    'process.env.TAICHI_PRIVATE_CATALOG_URL': JSON.stringify(process.env.TAICHI_PRIVATE_CATALOG_URL ?? ''),
+    // Optional full-URL override. Empty → runtime probes local /health then production.
+    'process.env.TAICHI_PRIVATE_CATALOG_URL': JSON.stringify(
+      typeof process.env.TAICHI_PRIVATE_CATALOG_URL === 'string'
+        ? process.env.TAICHI_PRIVATE_CATALOG_URL.trim()
+        : '',
+    ),
+    'process.env.TAICHI_DEVELOPMENT_GATEWAY_URL': JSON.stringify(DEVELOPMENT_GATEWAY_URL),
+    'process.env.TAICHI_PRODUCTION_GATEWAY_URL': JSON.stringify(PRODUCTION_GATEWAY_URL),
+    'process.env.TAICHI_PRIVATE_CATALOG_PATH': JSON.stringify(PRIVATE_CATALOG_PATH),
     'import.meta.env.MODE': JSON.stringify('production'),
     'import.meta.env': JSON.stringify({ MODE: 'production' }),
   },

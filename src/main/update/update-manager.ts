@@ -4,13 +4,14 @@ import { join } from 'node:path'
 import { ApplicationRollback, type ApplicationRollbackStatus } from './application-rollback'
 import { checkDesktopUpdate } from '../desktop-service'
 import { isPrereleaseVersion, isVersion } from '../desktop-service/service'
-import { app, BrowserWindow, ipcMain, net, powerMonitor } from 'electron'
+import { app, BrowserWindow, ipcMain, net, powerMonitor, shell } from 'electron'
 import electronUpdater from 'electron-updater'
 import type { AvailableRelease, UpdateStatus } from '../../shared/contracts'
 import {
   AUTO_INSTALL_ON_APP_QUIT,
   shouldCheckAfterResume,
-  supportsAutoUpdates,
+  supportsInAppInstall,
+  supportsUpdateCheck,
   UPDATE_CHECK_INTERVAL_MS,
   UPDATE_STARTUP_DELAY_MS,
   UPDATE_STARTUP_JITTER_MS
@@ -31,6 +32,8 @@ import {
   archiveFeedUrl,
   compareVersions,
   fetchAvailableReleases,
+  isTrustedMacInstallerUrl,
+  macInstallerDownloadUrl,
   setDesktopUpdateOrigin,
   stableFeedUrl,
   type VersionIndexRequest
@@ -230,7 +233,7 @@ export async function checkForUpdates(manual = false, source: UpdateStatus['sour
     await checkPromise
     return getUpdateStatus()
   }
-  if (['downloading', 'downloaded'].includes(status.phase) || (!manual && status.phase === 'available')) {
+  if (['downloading', 'downloaded'].includes(status.phase) || (!manual && (status.phase === 'available' || status.phase === 'external-download'))) {
     if (manual) {
       manualCheck = true
       transition({ type: 'present-manual' })
@@ -262,6 +265,17 @@ export async function checkForUpdates(manual = false, source: UpdateStatus['sour
           return
         }
         selectedUpdateVersion = policy.version
+        if (!supportsInAppInstall(app.isPackaged, process.platform)) {
+          if (!shouldOfferUpdate(policy.version, currentSkippedVersion(), requestManual)) {
+            console.info('[updater] skipping', policy.version, 'at the user’s request')
+            transition({ type: 'reset' })
+            return
+          }
+          // Unsigned macOS builds cannot replace themselves. Offer the DMG
+          // and leave electron-updater out of the download and install.
+          transition({ type: 'available', version: policy.version, delivery: 'external' })
+          return
+        }
         autoUpdater.setFeedURL({ provider: 'generic', url: policy.feedUrl })
         autoUpdater.allowPrerelease = isPrereleaseVersion(policy.version)
         autoUpdater.allowDowngrade = false
@@ -299,6 +313,7 @@ export async function downloadAvailableUpdate(): Promise<UpdateStatus> {
 async function downloadAvailableUpdateOwned(owner?: symbol): Promise<UpdateStatus> {
   if ((rollbackOwnsUpdater && owner !== ROLLBACK_OWNER) || installing) return getUpdateStatus()
   if (status.phase !== 'available' || downloading) return getUpdateStatus()
+  if (status.delivery === 'external') return openExternalUpdate(status.availableVersion)
   const expectedVersion = status.availableVersion
   // A queued manual check can replace an automatic offer. Consent to A must
   // not download B; history installs already own this lock and cannot await it.
@@ -333,6 +348,9 @@ async function installSpecificVersionOwned(version: unknown, owner?: symbol): Pr
   if ((rollbackOwnsUpdater && owner !== ROLLBACK_OWNER) || installing) return getUpdateStatus()
   if (!isVersion(version) || compareVersions(version, app.getVersion()) >= 0) return getUpdateStatus()
   if (!supportsUpdates()) return getUpdateStatus()
+  if (!supportsInAppInstall(app.isPackaged, process.platform) && owner !== ROLLBACK_OWNER) {
+    return installExternalVersion(version)
+  }
   if (checkPromise || ['checking', 'downloading', 'downloaded'].includes(status.phase)) {
     return getUpdateStatus()
   }
@@ -428,6 +446,16 @@ function configureUpdater(): void {
   // The download is ours to start: an update the user skipped should not be
   // fetched at all, and update-available is the only place that is known.
   autoUpdater.autoDownload = false
+  // Unsigned Windows packages have no Authenticode publisher. Integrity is
+  // HTTPS plus the generic feed sha512, not a code signature.
+  // electron-updater 6.8 only types this setter on NsisUpdater, and it ignores
+  // a boolean false. A verifier that returns null accepts the file. Packaged
+  // app-update.yml also omits publisherName while build.win.verifyUpdateCodeSignature
+  // is false. Restore a real verifier together with that flag when signing returns.
+  const windowsUpdater = autoUpdater as {
+    verifyUpdateCodeSignature?: (publisherNames: string[], updateFile: string) => Promise<string | null>
+  }
+  windowsUpdater.verifyUpdateCodeSignature = async () => null
   // Reset here too: `installSpecificVersion` turns this on transiently, and its
   // `finally` may not run if the process is killed mid-flow.
   autoUpdater.allowDowngrade = false
@@ -494,7 +522,49 @@ function checkAfterResume(): void {
 }
 
 function supportsUpdates(): boolean {
-  return supportsAutoUpdates(app.isPackaged, process.platform)
+  return supportsUpdateCheck(app.isPackaged, process.platform)
+}
+
+async function openExternalUpdate(version: string | undefined): Promise<UpdateStatus> {
+  if (!version || status.phase !== 'available' || status.availableVersion !== version) return getUpdateStatus()
+  if (checkPromise && !pendingDowngrade) await checkPromise
+  if (status.phase !== 'available' || status.availableVersion !== version) return getUpdateStatus()
+  try {
+    await openTrustedMacDownload(version)
+  } catch (error) {
+    transition({ type: 'error', message: errorMessage(error) })
+  }
+  return getUpdateStatus()
+}
+
+async function installExternalVersion(version: string): Promise<UpdateStatus> {
+  if (checkPromise || ['checking', 'downloading', 'downloaded'].includes(status.phase)) return getUpdateStatus()
+  manualCheck = true
+  status.presentationId = ++presentationId
+  transition({ type: 'check', manual: true })
+  checkPromise = (async () => {
+    try {
+      const releases = await fetchDesktopReleases()
+      if (!releases.some(release => release.version === version)) {
+        throw new Error('Selected version is not in the release history')
+      }
+      selectedUpdateVersion = version
+      await openTrustedMacDownload(version)
+    } catch (error) {
+      transition({ type: 'error', message: errorMessage(error) }, true)
+    } finally {
+      checkPromise = undefined
+    }
+  })()
+  await checkPromise
+  return getUpdateStatus()
+}
+
+async function openTrustedMacDownload(version: string): Promise<void> {
+  const url = macInstallerDownloadUrl(version, process.arch)
+  if (!url || !isTrustedMacInstallerUrl(url)) throw new Error('untrusted-update-download-url')
+  await shell.openExternal(url)
+  transition({ type: 'external-download', version })
 }
 
 function errorMessage(error: unknown): string {

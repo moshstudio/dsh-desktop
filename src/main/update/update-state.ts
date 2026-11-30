@@ -2,9 +2,10 @@ import type { UpdateStatus } from '../../shared/contracts'
 
 export type UpdateStateEvent =
   | { type: 'check'; manual: boolean; source?: UpdateStatus['source'] }
-  | { type: 'available'; version: string; releaseNotes?: string }
+  | { type: 'available'; version: string; releaseNotes?: string; delivery?: 'external' }
   | { type: 'progress'; percent: number }
   | { type: 'downloaded'; version: string }
+  | { type: 'external-download'; version: string }
   | { type: 'not-available' }
   | { type: 'error'; message: string }
   | { type: 'unsupported'; message: string }
@@ -32,11 +33,25 @@ export function reduceUpdateStatus(
     case 'check':
       return { ...base, phase: 'checking', manual: event.manual, source: event.source ?? (event.manual ? 'manual' : 'runtime') }
     case 'available':
-      return { ...base, phase: 'available', availableVersion: event.version, releaseNotes: event.releaseNotes }
+      return {
+        ...base,
+        phase: 'available',
+        availableVersion: event.version,
+        releaseNotes: event.releaseNotes,
+        ...(event.delivery === 'external' ? { delivery: 'external' as const } : {})
+      }
     case 'progress':
       return { ...current, phase: 'downloading', percent: clampPercent(event.percent) }
     case 'downloaded':
       return { ...base, phase: 'downloaded', availableVersion: event.version, releaseNotes: current.releaseNotes }
+    case 'external-download':
+      return {
+        ...base,
+        phase: 'external-download',
+        availableVersion: event.version,
+        releaseNotes: current.releaseNotes,
+        delivery: 'external'
+      }
     case 'not-available':
       return { ...base, phase: 'up-to-date' }
     case 'error':

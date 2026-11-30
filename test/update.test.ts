@@ -9,6 +9,8 @@ import {
   AUTO_INSTALL_ON_APP_QUIT,
   shouldCheckAfterResume,
   supportsAutoUpdates,
+  supportsInAppInstall,
+  supportsUpdateCheck,
   UPDATE_CHECK_INTERVAL_MS
 } from '../src/main/update/update-policy'
 
@@ -25,11 +27,15 @@ describe('desktop update policy', () => {
     expect(AUTO_INSTALL_ON_APP_QUIT).toBe(false)
   })
 
-  it('only enables updates for installed macOS and Windows builds', () => {
-    expect(supportsAutoUpdates(true, 'darwin')).toBe(true)
-    expect(supportsAutoUpdates(true, 'win32')).toBe(true)
-    expect(supportsAutoUpdates(true, 'linux')).toBe(false)
-    expect(supportsAutoUpdates(false, 'darwin')).toBe(false)
+  it('checks installed macOS and Windows builds, and installs in-app only on Windows', () => {
+    expect(supportsUpdateCheck(true, 'darwin')).toBe(true)
+    expect(supportsUpdateCheck(true, 'win32')).toBe(true)
+    expect(supportsUpdateCheck(true, 'linux')).toBe(false)
+    expect(supportsUpdateCheck(false, 'darwin')).toBe(false)
+    expect(supportsInAppInstall(true, 'win32')).toBe(true)
+    expect(supportsInAppInstall(true, 'darwin')).toBe(false)
+    expect(supportsInAppInstall(false, 'win32')).toBe(false)
+    expect(supportsAutoUpdates(true, 'darwin')).toBe(supportsUpdateCheck(true, 'darwin'))
   })
 
   it('checks after resume only when the interval has elapsed', () => {

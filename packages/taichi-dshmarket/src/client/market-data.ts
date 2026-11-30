@@ -446,14 +446,15 @@ export interface ActivationInfo {
  * awesome-dsh-plugin generates the string once, for the catalog — always
  * `dsh plugin --profile web add <spec>` — which is right on a `web` profile
  * and wrong on every other one. On a desktop profile it is more than wrong:
- * the DSH CLI refuses a profile by that name, so the command as printed
- * cannot install anything there at all. Two outcomes, and the caller renders
+ * the public `dsh` CLI refuses that profile by name, and even rewriting the
+ * token to `--profile web` would install into the upstream `~/.dsh` home,
+ * not this Electron app's harness. Two outcomes, and the caller renders
  * them differently because the user's next step differs:
  *
  * - `command`: the text to show and copy, with the profile it names corrected;
  * - `unusable`: show no command at all (the market's own button is the way),
- *   because handing over a command that cannot work is worse than handing
- *   over none.
+ *   because handing over a command that cannot work — or that works against
+ *   a different product — is worse than handing over none.
  *
  * A command with no `--profile` token is passed through untouched: it is not
  * this function's business to add one.
@@ -463,16 +464,24 @@ export function installCommandFor(
   profile: string | null | undefined,
 ): { command: string | null; unusable: boolean } {
   if (typeof command !== 'string' || command.trim() === '') return { command: null, unusable: false }
+  const wanted = typeof profile === 'string' ? profile.trim() : ''
+  // Desktop owns installs via the market button / pluginManager. Never offer a
+  // copyable CLI here — including a bare npm name, or the catalog's
+  // `dsh plugin --profile web …` (that targets upstream ~/.dsh, not this app).
+  if (isDesktopManagedProfile(wanted)) return { command: null, unusable: true }
   const named = /--profile(?:=|\s+)(\S+)/u.exec(command)
   if (named === null) return { command, unusable: false }
-  const wanted = typeof profile === 'string' ? profile.trim() : ''
-  if (wanted === '') return { command, unusable: false }
-  // The CLI refuses the desktop profile by name — inside the running app it
-  // can never be used, whatever the install layout is (src/index.ts states
-  // the same rule where it chooses the plugin manager).
-  if (wanted.toLowerCase() === 'desktop') return { command: null, unusable: true }
+  // Profile not reported yet: hide catalog CLI so a Desktop session cannot
+  // briefly show a copyable `--profile web` command before /installed returns.
+  if (wanted === '') return { command: null, unusable: true }
   if (named[1] === wanted) return { command, unusable: false }
   return { command: command.replace(named[0], `--profile ${wanted}`), unusable: false }
+}
+
+/** Profiles the public `dsh` CLI refuses; Desktop owns them via pluginManager. */
+export function isDesktopManagedProfile(profile: string): boolean {
+  const name = profile.trim().toLowerCase()
+  return name === 'desktop' || name.startsWith('desktop-')
 }
 
 /** The /taichi-dsh-market/installed payload (fields the market UI consumes). */

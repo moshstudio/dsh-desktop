@@ -5,6 +5,8 @@ import {
   compareVersions,
   fetchAvailableReleases,
   parseVersionIndex,
+  isTrustedMacInstallerUrl,
+  macInstallerDownloadUrl,
   setDesktopUpdateOrigin,
   stableFeedUrl,
   updatePolicyUrl,
@@ -21,6 +23,14 @@ describe('version-catalog constants', () => {
     expect(stableFeedUrl()).toBe(`${PRODUCTION_GATEWAY_URL}/updates/latest/`)
     expect(versionIndexUrl()).toBe(`${PRODUCTION_GATEWAY_URL}/updates/versions.json`)
     expect(archiveFeedUrl('1.2.3')).toBe(`${PRODUCTION_GATEWAY_URL}/updates/archive/1.2.3/`)
+    expect(macInstallerDownloadUrl('1.2.3', 'arm64')).toBe(`${PRODUCTION_GATEWAY_URL}/updates/archive/1.2.3/dsh-desktop-mac-arm64.dmg`)
+    expect(macInstallerDownloadUrl('1.2.3', 'ia32')).toBeUndefined()
+    expect(macInstallerDownloadUrl('../1.2.3', 'arm64')).toBeUndefined()
+    const dmg = `${PRODUCTION_GATEWAY_URL}/updates/archive/1.2.3/dsh-desktop-mac-x64.dmg`
+    expect(macInstallerDownloadUrl('1.2.3', 'x64')).toBe(dmg)
+    expect(isTrustedMacInstallerUrl(dmg)).toBe(true)
+    expect(isTrustedMacInstallerUrl(`${dmg}?evil=1`)).toBe(false)
+    expect(isTrustedMacInstallerUrl('https://updates.example/updates/archive/1.2.3/dsh-desktop-mac-x64.dmg')).toBe(false)
   })
 
   it('follows a configured https gateway and the local loopback gateway', () => {

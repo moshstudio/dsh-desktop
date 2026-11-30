@@ -1,7 +1,7 @@
 /**
  * Inspiration wall for the studio's empty canvas: a small grid of random
  * template cases sampled host-side across every library source. Clicking a
- * card hands its prompt to the form; the 随机 button re-rolls the pick. On
+ * card hands its prompt to the form; the 下一批 button re-rolls the pick. On
  * failure the wall collapses to nothing (the panel falls back to the plain
  * empty-state hint).
  */

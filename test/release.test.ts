@@ -285,7 +285,9 @@ describe('GitHub release contract', () => {
     expect(packageJson.build.publish).toEqual([
       { provider: 'generic', url: `${PRODUCTION_GATEWAY_URL}/updates/latest/` }
     ])
-    expect(packageJson.build.win.verifyUpdateCodeSignature).toBe(true)
+    // Unsigned builds skip Authenticode checks. Integrity is HTTPS + sha512.
+    // Restore true when Windows code signing returns.
+    expect(packageJson.build.win.verifyUpdateCodeSignature).toBe(false)
     expect(packageJson.build.win.signtoolOptions.publisherName).toBe('陌上网络')
     for (const asset of [
       'latest-mac-arm64.yml',

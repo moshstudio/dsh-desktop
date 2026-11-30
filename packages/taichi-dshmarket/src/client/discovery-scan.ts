@@ -2,7 +2,7 @@ import { api, hostCompatibilityKey, type HostCompatibility, type HostCompatibili
 import { isExactReleaseVersion } from '../release-candidates.ts'
 import { mergeOfficialWithPrivate } from './private-catalog-merge.ts'
 import { clearPrivateSignatures, replacePrivateSignatures } from './private-catalog-signatures.ts'
-import { getPrivateCatalogUrl } from './private-catalog-url.ts'
+import { resolvePrivateCatalogUrl } from './private-catalog-url.ts'
 
 const BATCH_SIZE = 64
 // The route accepts up to 32 KiB. Versions and revisions repeat their keys.
@@ -202,30 +202,27 @@ export class DiscoveryScan {
     let registry = body.registry
     let privateCatalogWarning = false
     let forcePluginRefresh = false
-    const privateUrl = getPrivateCatalogUrl()
-    if (privateUrl !== null) {
-      try {
-        const privateRes = await fetch(privateUrl, { cache: 'no-store' })
+    const privateUrl = await resolvePrivateCatalogUrl()
+    if (request !== this.catalogRequest) return 'superseded'
+    try {
+      const privateRes = await fetch(privateUrl, { cache: 'no-store' })
+      if (request !== this.catalogRequest) return 'superseded'
+      if (privateRes.ok) {
+        const privateBody: unknown = await privateRes.json().catch(() => null)
         if (request !== this.catalogRequest) return 'superseded'
-        if (privateRes.ok) {
-          const privateBody: unknown = await privateRes.json().catch(() => null)
-          if (request !== this.catalogRequest) return 'superseded'
-          const merged = mergeOfficialWithPrivate(registry, privateBody)
-          registry = merged.registry
-          replacePrivateSignatures(merged.signatures)
-          forcePluginRefresh = true
-          if (merged.privateError !== null) privateCatalogWarning = true
-        } else {
-          clearPrivateSignatures()
-          privateCatalogWarning = true
-        }
-      } catch {
-        if (request !== this.catalogRequest) return 'superseded'
+        const merged = mergeOfficialWithPrivate(registry, privateBody)
+        registry = merged.registry
+        replacePrivateSignatures(merged.signatures)
+        forcePluginRefresh = true
+        if (merged.privateError !== null) privateCatalogWarning = true
+      } else {
         clearPrivateSignatures()
         privateCatalogWarning = true
       }
-    } else {
+    } catch {
+      if (request !== this.catalogRequest) return 'superseded'
       clearPrivateSignatures()
+      privateCatalogWarning = true
     }
     const host = body.hostVersion
     this.privateCatalogWarning = privateCatalogWarning

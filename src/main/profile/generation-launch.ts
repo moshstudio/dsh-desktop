@@ -25,11 +25,13 @@ import { projectGenerations } from 'dsh-desktop-market-installer/generations/pro
 type Note = (line: string) => void
 
 /**
- * Run once per launch while Harness is stopped: reproject the Profile first,
- * then remove staging leftovers and generations no Profile or desired state
- * references. A failed projection retains the previous bytes for rollback.
- * Stopped Harness is the only moment a removal is safe — a plugin could still
- * be importing from a generation while it runs.
+ * Run while Harness is stopped — cold launch and every Harness restart —
+ * reproject the Profile first, then remove staging leftovers and generations
+ * no Profile or desired state references. A failed projection retains the
+ * previous bytes for rollback. Stopped Harness is the only moment a removal
+ * is safe — a plugin could still be importing from a generation while it runs.
+ * Skipping this on Harness restart leaves deferred package-moved updates
+ * pending and the restart banner never clears.
  */
 const DESKTOP_PROFILE_BUNDLES = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'] as const
 

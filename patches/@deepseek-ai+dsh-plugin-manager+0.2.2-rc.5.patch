@@ -1,5 +1,5 @@
 diff --git a/node_modules/@deepseek-ai/dsh-plugin-manager/lib/index.js b/node_modules/@deepseek-ai/dsh-plugin-manager/lib/index.js
-index 6d42b70..b568aab 100644
+index 6d42b70..46590ac 100644
 --- a/node_modules/@deepseek-ai/dsh-plugin-manager/lib/index.js
 +++ b/node_modules/@deepseek-ai/dsh-plugin-manager/lib/index.js
 @@ -9,7 +9,7 @@ import semver from "semver";
@@ -86,7 +86,27 @@ index 6d42b70..b568aab 100644
  					const dir = resolveBundleDir("dsh", name, this.profile.installAnchor, this.profile.dir);
  					const read = offered?.meta ?? readPluginMeta(info.name ?? name, pathToFileURL(join(dir, "package.json")).href);
  					const meta = listingDiagnostic === void 0 ? read : {
-@@ -2872,7 +2880,8 @@ let PluginManager = (() => {
+@@ -2597,6 +2605,9 @@ let PluginManager = (() => {
+ 				target,
+ 				error: managementError(error)
+ 			}));
++			// Without HMR the Host keeps the running package and installs over it.
++			// The verified-install patch refuses that shape unless replace + expectedName
++			// are set; Settings → Plugins detail update uses this path.
+ 			const installTarget = () => settled("install", spec, this.installBundle(spec, {
+ 				saveExact,
+ 				enabled,
+@@ -2604,6 +2615,9 @@ let PluginManager = (() => {
+ 					name,
+ 					version
+ 				},
++				expectedName: name,
++				expectedVersion: version,
++				replace: true,
+ 				...registry === void 0 ? {} : { registry },
+ 				...requestId === void 0 ? {} : { requestId }
+ 			}));
+@@ -2872,7 +2886,8 @@ let PluginManager = (() => {
  		*/
  		setBundleEnabled(name, enabled) {
  			return this.change((result) => this.configure(async () => {
@@ -96,7 +116,7 @@ index 6d42b70..b568aab 100644
  				Object.assign(result, enabled ? await this.publishAndReload(this.bundleRows(name).map((row) => row.id)) : await this.reload());
  			}), {
  				stage: "enable",
-@@ -2896,6 +2905,11 @@ let PluginManager = (() => {
+@@ -2896,6 +2911,11 @@ let PluginManager = (() => {
  		*/
  		installBundle(spec, options) {
  			const requestId = options?.requestId;
@@ -108,7 +128,7 @@ index 6d42b70..b568aab 100644
  			const control = {
  				abort: new AbortController(),
  				phase: "installing",
-@@ -2911,24 +2925,62 @@ let PluginManager = (() => {
+@@ -2911,24 +2931,62 @@ let PluginManager = (() => {
  				});
  			};
  			const result = this.change(async (result) => {
@@ -176,7 +196,7 @@ index 6d42b70..b568aab 100644
  						timeoutMs: this.githubConnectionTimeoutMs,
  						outputBytes: this.outputBytes,
  						signal,
-@@ -2957,7 +3009,7 @@ let PluginManager = (() => {
+@@ -2957,7 +3015,7 @@ let PluginManager = (() => {
  						});
  						throw new Error(connectionFailure.output);
  					}
@@ -185,7 +205,7 @@ index 6d42b70..b568aab 100644
  						timeoutMs: this.gitTransportTimeoutMs,
  						signal,
  						...env
-@@ -2971,8 +3023,6 @@ let PluginManager = (() => {
+@@ -2971,8 +3029,6 @@ let PluginManager = (() => {
  					}
  					if (stopped()) throw new InstallCancelledError();
  					const plan = registryPlan(options?.registry, await this.registries());
@@ -194,7 +214,7 @@ index 6d42b70..b568aab 100644
  					for (const [index, registry] of plan.entries()) {
  						if (index > 0) await this.restoreFiles(files);
  						if (stopped()) throw new InstallCancelledError();
-@@ -3004,10 +3054,17 @@ let PluginManager = (() => {
+@@ -3004,10 +3060,17 @@ let PluginManager = (() => {
  					}
  					/* v8 ignore next -- the plan is never empty, so a run always settled */
  					if (run === void 0) throw new Error("no registry was asked");
@@ -213,7 +233,7 @@ index 6d42b70..b568aab 100644
  							result.pendingBuilds = await recordPendingBuilds(this.profile.dir, run.output);
  						} catch (error) {
  							this.ownerContext.logger.warn("Could not read pending build approvals after pnpm failed", error);
-@@ -3015,55 +3072,97 @@ let PluginManager = (() => {
+@@ -3015,55 +3078,97 @@ let PluginManager = (() => {
  						throw new Error(run.output);
  					}
  					const after = readProfileManifest("dsh", this.profile.dir).dependencies ?? {};
@@ -333,7 +353,7 @@ index 6d42b70..b568aab 100644
  		}
  		/** Stop an installation this manager owns and wait until its files are back.
  		* @param requestId The id the installation was started with.
-@@ -3095,20 +3194,22 @@ let PluginManager = (() => {
+@@ -3095,20 +3200,22 @@ let PluginManager = (() => {
  					if (bundle === void 0 || !bundle.removable) throw new ManagementFailure("not-removable");
  					if (this.ownerContext.get("hmr") === void 0 && (this.profile.startedBundles.includes(name) || bundle.error === void 0 && this.bundleRows(name).some((row) => [...this.ctx.loader.entries()].some((entry) => entry.options.id === row.id && entry.fiber !== void 0)))) throw new ManagementFailure("stop-profile");
  					const contributions = bundle.error === void 0 ? this.bundleRows(name) : [];
@@ -362,7 +382,7 @@ index 6d42b70..b568aab 100644
  				this.installedFrom.delete(name);
  				Object.assign(result, await this.configure(() => this.publishAndReload()));
  			}, {
-@@ -3154,6 +3255,45 @@ let PluginManager = (() => {
+@@ -3154,6 +3261,45 @@ let PluginManager = (() => {
  				overrides: [...new Set(patches.flatMap((item) => item.insert === void 0 && typeof item.id === "string" && !declared.has(item.id) ? [item.id] : []))]
  			};
  		}
@@ -408,7 +428,7 @@ index 6d42b70..b568aab 100644
  		/** Run one pnpm command in the profile, streaming its output as install-log chunks; `expected` is the package an `add` must install. */
  		async runPnpm(args, signal, requestId, expected) {
  			const jobId = randomUUID();
-@@ -3232,22 +3372,23 @@ let PluginManager = (() => {
+@@ -3232,22 +3378,23 @@ let PluginManager = (() => {
  			for (const [path, content] of files) if (content === void 0) await rm(path, { force: true });
  			else await writeFileAtomic(path, content, { mode: 384 });
  		}
@@ -436,7 +456,7 @@ index 6d42b70..b568aab 100644
  			const bundles = enabled ? [...previous, ...previous.includes(name) ? [] : [name]] : previous.filter((item) => item !== name);
  			if (JSON.stringify(previous) === JSON.stringify(bundles)) return;
  			manifest.dsh = {
-@@ -3260,10 +3401,10 @@ let PluginManager = (() => {
+@@ -3260,10 +3407,10 @@ let PluginManager = (() => {
  			await saveManifest(this.profile.dir, manifest);
  			if (enabled) this.protectsManager(name);
  		}
@@ -450,7 +470,7 @@ index 6d42b70..b568aab 100644
  		}
  		protectsManager(name) {
  			if (this.managementBundles.has(name)) return true;
-@@ -3326,6 +3467,7 @@ let PluginManager = (() => {
+@@ -3326,6 +3473,7 @@ let PluginManager = (() => {
  				restartReason: restart
  			};
  		}
@@ -458,7 +478,7 @@ index 6d42b70..b568aab 100644
  		async change(operation, request, reason, identity) {
  			const id = randomUUID();
  			const target = identity === void 0 ? this.operationTarget(reason, request.target) : identity.target;
-@@ -3369,6 +3511,11 @@ let PluginManager = (() => {
+@@ -3369,6 +3517,11 @@ let PluginManager = (() => {
  					}
  					if (result.application !== "restart-required") delete result.restartReason;
  					result.changed = before !== this.diskState();

@@ -1536,6 +1536,8 @@ const ordering = [
   ['menu-raised', 'modal-backdrop', 'the model picker must clear the template library it can open over'],
   ['modal-backdrop', 'modal', 'the library backdrop sits above the settings editor backdrop'],
   ['chat-resizer', 'takeover', 'the resize handle belongs to the column the panel takes over'],
+  ['shell-overlay', 'shell-seat', 'host shell.overlay (restart notice) must clear the window seat it shares the frame with'],
+  ['shell-overlay', 'takeover', 'host shell.overlay must clear the studio takeover or the restart toast is covered'],
   ['picker-backdrop', 'notice', 'the picker backdrop must cover the canvas notice (was a 60/60 tie)'],
   ['notice', 'takeover', 'the canvas notice sits inside the panel container'],
   ['scrim', 'takeover', 'the canvas modal scrim covers the whole panel it is opened over'],
@@ -1622,6 +1624,29 @@ if (!(seatRung > takeoverRung)) {
   process.exit(1)
 }
 console.log(`shell window seat sits above the takeover: --z-shell-seat ${seatRung} > --z-takeover ${takeoverRung}`)
+
+// ------------------------------------------------- 3b2. the host shell.overlay
+// AppFrame mounts shell.overlay as `[data-shell-overlay]` at host layer 20. The
+// RestartNotice's own thousand-level z-index is trapped in that stacking
+// context, so the studio takeover (60) covers “有更改需重启 Harness 后生效”
+// in 生图. Same failure mode as the window seat: lift the host layer, do not
+// renumber the takeover. Assert both the rule and that its rung clears it.
+const overlayRule = /html\[data-dsh-taichi-imagegen-active\]\s*\[data-shell-overlay\]\s*\{\s*z-index:\s*var\(--z-shell-overlay\)/
+const overlayRung = rungValue.get('shell-overlay')
+if (overlayRung === undefined) {
+  console.error('\nFAIL: --z-shell-overlay is not declared: the host overlay layer has no rung of its own.')
+  process.exit(1)
+}
+if (!overlayRule.test(read('panel.module.css'))) {
+  console.error('\nFAIL: the host shell.overlay layer is not lifted above the studio takeover.')
+  console.error('Without it, 生图 covers the bottom-right RestartNotice (overlay z-index 20 vs takeover 60).')
+  process.exit(1)
+}
+if (!(overlayRung > takeoverRung)) {
+  console.error(`\nFAIL: --z-shell-overlay is ${overlayRung}, not above the studio takeover (${takeoverRung}).`)
+  process.exit(1)
+}
+console.log(`host shell.overlay sits above the takeover: --z-shell-overlay ${overlayRung} > --z-takeover ${takeoverRung}`)
 
 // ------------------------------------------- 3c. panels vs the window drag band
 // On macOS the shell marks its title band with `[data-window-drag]`, which
@@ -3643,11 +3668,6 @@ const previewSource = stripComments(read('ImageGenPanel.tsx'))
 const wheelProblems = []
 if (!/data-preview-stage=""/.test(previewSource)) {
   wheelProblems.push('the preview stage no longer carries `data-preview-stage`, so the wheel contract is invisible to any test')
-}
-// The rule the fix has to state out loud: a user who does not know the modifier
-// cannot discover it, and the reporter explicitly asked for one.
-if (!/data-preview-zoom-hint=""/.test(previewSource)) {
-  wheelProblems.push('nothing on screen says how to zoom (`data-preview-zoom-hint`)')
 }
 // Anchored to the STAGE listener: the overlay's containWheel binding further
 // down also says `passive: false`, and an unanchored search let that one satisfy

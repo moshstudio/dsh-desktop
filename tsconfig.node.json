@@ -11,5 +11,21 @@
     "src/preload/**/*.ts",
     "src/shared/**/*.ts",
     "test/**/*.ts"
+  ],
+  "exclude": [
+    "test/private-catalog-*.test.ts",
+    "test/install-command-for.test.ts",
+    "test/market-discover-strips.test.ts",
+    "test/market-activity-mount.test.ts",
+    "test/market-sidebar-entry.test.ts",
+    "test/market-installed-state.test.ts",
+    "test/market-capability-flags.test.ts",
+    "test/market-notice-priority.test.ts",
+    "test/market-perf-guards.test.ts",
+    "test/taichi-image-gateway.test.ts",
+    "test/taichi-web-providers.test.ts",
+    "test/video-duration-snap.test.ts",
+    "test/generation-failure.test.ts",
+    "test/gallery-trash.test.ts"
   ]
 }

@@ -1,5 +1,6 @@
 export const SUPPORTED_PLATFORMS: readonly string[]
 export const DEFAULT_BASE_URL: string
+export const RELEASES_PATH: string
 export const DEFAULT_PERCENTAGE: number
 
 export function isValidVersion(value: unknown): boolean

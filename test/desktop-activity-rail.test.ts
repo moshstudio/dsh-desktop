@@ -37,7 +37,14 @@ function loadRail() {
     factory: (require: (id: string) => unknown) => {
       apply: (ctx: Record<string, unknown>) => void
       ActivityButton: Registration['component']
+      ActivityContributions: (props: {
+        region: string
+        bindTip: (props: Record<string, unknown>) => Record<string, unknown>
+        children: unknown[]
+      }) => unknown
       placeActivityMark: (rail: unknown, memory: unknown) => void
+      unstableSnapshotHint: (error: unknown) => string | null
+      watchActivitySlotCrashes: (slots: unknown) => unknown
     }
   } | undefined
   class MutationObserverStub {
@@ -121,10 +128,7 @@ describe('activity rail seats', () => {
   })
 
   it('exports unstable-getSnapshot crash helpers for activity seats', () => {
-    const plugin = loaded.plugin as {
-      unstableSnapshotHint: (error: unknown) => string | null
-      watchActivitySlotCrashes: unknown
-    }
+    const plugin = loaded.plugin
     expect(typeof plugin.watchActivitySlotCrashes).toBe('function')
     expect(plugin.unstableSnapshotHint(new Error('Maximum update depth exceeded'))).toMatch(/getSnapshot/)
     expect(plugin.unstableSnapshotHint(new Error('unrelated'))).toBeNull()

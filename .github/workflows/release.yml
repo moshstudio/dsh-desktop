@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 操作（development 开发包 / signed 测试包 / prerelease 预发布 / publish 继续正式发布 / resign 重签）
+        description: 操作（development 开发包 / signed 测试包 / prerelease 预发布 / unsigned 未签名发布 / publish 继续正式发布 / resign 重签）
         required: true
         default: development
         type: choice
@@ -20,6 +20,7 @@ on:
           - development
           - signed
           - prerelease
+          - unsigned
           - publish
           - resign
       target:
@@ -32,7 +33,7 @@ on:
           - windows
           - macos
       version:
-        description: 版本（开发包留空；测试包如 0.13.0-test.4；继续正式发布如 v0.13.0）
+        description: 版本（开发包留空；测试包如 0.13.0-test.4；未签名发布如 0.14.0；继续正式发布如 v0.13.0）
         required: false
         type: string
       source_run_id:
@@ -86,7 +87,7 @@ jobs:
                 exit 1
               fi
               ;;
-            signed|prerelease|resign)
+            signed|prerelease|unsigned|resign)
               if ! [[ "$VERSION" =~ $semver_re ]]; then
                 echo "::error::$MODE requires a non-v semver version (e.g. 0.13.0-test.4)"
                 exit 1
@@ -102,6 +103,9 @@ jobs:
               fi
               if [ "$MODE" = 'prerelease' ] && [ "$TARGET" != 'all' ]; then
                 echo "::notice::target=$TARGET with prerelease mode will sign only and skip GitHub/ModelScope publish"
+              fi
+              if [ "$MODE" = 'unsigned' ] && [ "$TARGET" != 'all' ]; then
+                echo "::notice::target=$TARGET with unsigned mode will package only and skip GitHub/ModelScope publish"
               fi
               ;;
             development)
@@ -160,7 +164,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         run: npm version --no-git-tag-version --allow-same-version "${{ github.ref_name }}"
       - name: Set app version from pre-release tag
-        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'prerelease' && inputs.version != ''
+        if: github.event_name == 'workflow_dispatch' && (inputs.mode == 'prerelease' || inputs.mode == 'unsigned') && inputs.version != ''
         run: npm version --no-git-tag-version --allow-same-version "${{ inputs.version }}"
       - name: Set app version from signed version
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'signed' && inputs.version != ''
@@ -255,13 +259,18 @@ jobs:
         env:
           CSC_KEYCHAIN: ${{ steps.signing_keychain.outputs.keychain }}
         run: node scripts/verify/verify-target.mjs darwin ${{ matrix.arch }} && npx --no-install electron-builder --mac --${{ matrix.arch }} --publish never
+      - name: Build unsigned ${{ matrix.label }} package
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'unsigned'
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: node scripts/verify/verify-target.mjs darwin ${{ matrix.arch }} && npx --no-install electron-builder --mac --${{ matrix.arch }} --publish never
       - name: Build isolated ${{ matrix.label }} development package
         if: ${{ !startsWith(github.ref, 'refs/tags/v') && (github.event_name != 'workflow_dispatch' || inputs.mode == 'development') }}
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: node scripts/verify/verify-target.mjs darwin ${{ matrix.arch }} && npx --no-install electron-builder --mac --${{ matrix.arch }} --publish never --config electron-builder.dev.cjs
       - name: Preserve ${{ matrix.label }} update metadata
-        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'signed' || inputs.mode == 'prerelease'))
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'signed' || inputs.mode == 'prerelease' || inputs.mode == 'unsigned'))
         run: mv dist/latest-mac.yml dist/latest-mac-${{ matrix.arch }}.yml
       - name: Sign, notarize, and staple ${{ matrix.label }} DMG
         if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'signed' || inputs.mode == 'prerelease'))
@@ -322,7 +331,7 @@ jobs:
             sleep $((attempt * 10))
           done
       - uses: actions/upload-artifact@v4
-        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'signed' || inputs.mode == 'prerelease'))
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'signed' || inputs.mode == 'prerelease' || inputs.mode == 'unsigned'))
         with:
           name: ${{ matrix.artifact }}
           retention-days: 7
@@ -370,7 +379,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         run: npm version --no-git-tag-version --allow-same-version "${{ github.ref_name }}"
       - name: Set app version from pre-release tag
-        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'prerelease' && inputs.version != ''
+        if: github.event_name == 'workflow_dispatch' && (inputs.mode == 'prerelease' || inputs.mode == 'unsigned') && inputs.version != ''
         run: npm version --no-git-tag-version --allow-same-version "${{ inputs.version }}"
       - name: Set app version from signed version
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'signed' && inputs.version != ''
@@ -442,7 +451,7 @@ jobs:
             artifacts/recovery-ui/scale-*/results.json
           if-no-files-found: warn
       - name: Build Windows release package
-        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'signed' || inputs.mode == 'prerelease'))
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'signed' || inputs.mode == 'prerelease' || inputs.mode == 'unsigned'))
         run: node scripts/verify/verify-target.mjs win32 x64 && node scripts/release/electron-builder-windows.mjs --win --x64 --publish never
       - name: Build isolated Windows development package
         if: ${{ !startsWith(github.ref, 'refs/tags/v') && (github.event_name != 'workflow_dispatch' || inputs.mode == 'development') }}
@@ -455,7 +464,7 @@ jobs:
         if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.checks == 'extended')
         shell: pwsh
         env:
-          SMOKE_EXE: ${{ (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'signed' || inputs.mode == 'prerelease'))) && 'dist\win-unpacked\taichi-dsh.exe' || 'dist-dev\win-unpacked\taichi-dsh Dev.exe' }}
+          SMOKE_EXE: ${{ (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'signed' || inputs.mode == 'prerelease' || inputs.mode == 'unsigned'))) && 'dist\win-unpacked\taichi-dsh.exe' || 'dist-dev\win-unpacked\taichi-dsh Dev.exe' }}
         run: |
           # Run outside the checkout: otherwise Node can silently resolve a
           # missing packaged dependency from the repository's node_modules.
@@ -529,10 +538,10 @@ jobs:
             artifacts/workbench-install/*.png
             artifacts/workbench-install/results.json
       - name: Archive and verify unpacked Windows payload
-        if: github.event_name == 'pull_request' || startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'signed' || inputs.mode == 'prerelease' || inputs.checks == 'extended'))
+        if: github.event_name == 'pull_request' || startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'signed' || inputs.mode == 'prerelease' || inputs.mode == 'unsigned' || inputs.checks == 'extended'))
         shell: pwsh
         env:
-          ARCHIVE_DIST: ${{ (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'signed' || inputs.mode == 'prerelease'))) && 'dist' || 'dist-dev' }}
+          ARCHIVE_DIST: ${{ (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'signed' || inputs.mode == 'prerelease' || inputs.mode == 'unsigned'))) && 'dist' || 'dist-dev' }}
         run: |
           node scripts/release/archive-windows-release.mjs "$env:ARCHIVE_DIST"
       - uses: actions/upload-artifact@v4
@@ -547,6 +556,17 @@ jobs:
           compression-level: 0
           if-no-files-found: error
           retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'unsigned'
+        with:
+          name: windows-x64
+          retention-days: 7
+          path: |
+            dist/dsh-desktop-windows-x64-setup.exe
+            dist/dsh-desktop-windows-x64-setup.exe.blockmap
+            dist/latest.yml
+          compression-level: 0
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: ${{ !startsWith(github.ref, 'refs/tags/v') && (github.event_name != 'workflow_dispatch' || inputs.mode == 'development') }}
         with:
@@ -567,7 +587,7 @@ jobs:
       contents: read
     if: >-
       always() &&
-      needs.validate-dispatch.result == 'success' && inputs.mode != 'publish' &&
+      needs.validate-dispatch.result == 'success' && inputs.mode != 'publish' && inputs.mode != 'unsigned' &&
       ((startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'signed' || inputs.mode == 'prerelease'))) && needs.windows-x64.result == 'success' ||
        (github.event_name == 'workflow_dispatch' && inputs.mode == 'resign' && needs.windows-x64.result == 'skipped'))
     runs-on: [self-hosted, macOS, ARM64]
@@ -1240,3 +1260,102 @@ jobs:
             --prerelease \
             --notes .github/release-artifacts/feishu-release-notes.md \
             --webhook "$FEISHU_RELEASE_WEBHOOK"
+
+  publish-unsigned:
+    name: Publish unsigned GitHub Release
+    if: >-
+      always() &&
+      github.event_name == 'workflow_dispatch' &&
+      inputs.mode == 'unsigned' &&
+      inputs.target == 'all' &&
+      inputs.version != '' &&
+      needs.macos.result == 'success' &&
+      needs.windows-x64.result == 'success'
+    needs:
+      - macos
+      - windows-x64
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: macos-*
+          path: release-assets
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-x64
+          path: release-assets
+      - name: Merge macOS update metadata
+        run: |
+          set -euo pipefail
+          node scripts/release/merge-mac-update-metadata.mjs \
+            release-assets/latest-mac-arm64.yml \
+            release-assets/latest-mac-x64.yml \
+            release-assets/latest-mac.yml
+          find release-assets -maxdepth 1 \
+            \( -name latest-mac-arm64.yml -o -name latest-mac-x64.yml \) \
+            -delete
+      - name: Verify release assets before publication
+        run: node scripts/verify/verify-release-assets.mjs release-assets "${{ inputs.version }}"
+      - name: Create or update unsigned release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          notes="$RUNNER_TEMP/unsigned-release-notes.md"
+          cat > "$notes" <<'EOF'
+          此版本未进行代码签名。macOS 可能提示无法验证开发者，Windows SmartScreen 可能拦截。安装包完整性依赖 HTTPS 与更新元数据中的 sha512。
+          EOF
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" release-assets/* --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$RELEASE_TAG" \
+              --notes-file "$notes" \
+              --title "太极-dsh $RELEASE_TAG（未签名）" \
+              --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$RELEASE_TAG" release-assets/* \
+              --target "$GITHUB_SHA" \
+              --notes-file "$notes" \
+              --title "太极-dsh $RELEASE_TAG（未签名）" \
+              --repo "$GITHUB_REPOSITORY"
+          fi
+      - name: Mirror unsigned assets to ModelScope
+        env:
+          MODELSCOPE_TOKEN: ${{ secrets.MODELSCOPE_TOKEN }}
+          MODELSCOPE_REPO_ID: ${{ vars.MODELSCOPE_REPO_ID }}
+          UNSIGNED_TAG: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ -z "${MODELSCOPE_REPO_ID:-}" ]; then
+            echo "ModelScope repository is not configured; skipping the mirror."
+            exit 0
+          fi
+          test -n "$MODELSCOPE_TOKEN" || { echo "::error::Missing secret MODELSCOPE_TOKEN"; exit 1; }
+          python3 -m venv "$RUNNER_TEMP/ms-env"
+          "$RUNNER_TEMP/ms-env/bin/pip" install -q modelscope
+          "$RUNNER_TEMP/ms-env/bin/python3" <<'PY'
+          import os, pathlib
+          from modelscope.hub.api import HubApi
+
+          api = HubApi()
+          token = os.environ["MODELSCOPE_TOKEN"]
+          repo_id = os.environ["MODELSCOPE_REPO_ID"]
+          tag = os.environ["UNSIGNED_TAG"]
+          src = pathlib.Path("release-assets")
+          path_in_repo = f"releases/unsigned/{tag}"
+          api.upload_folder(
+              repo_id=repo_id,
+              folder_path=str(src),
+              path_in_repo=path_in_repo,
+              commit_message=f"Unsigned release {tag}",
+              token=token,
+          )
+          print(f"Uploaded {src} -> {repo_id}/{path_in_repo}")
+          PY

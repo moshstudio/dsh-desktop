@@ -442,7 +442,7 @@ describe('GitHub release contract', () => {
     expect(workflow.match(/Prepare macOS signing keychain/g)).toHaveLength(1)
     expect(workflow.match(/xcrun stapler validate/g)).toHaveLength(2)
     expect(workflow.match(/xcrun notarytool submit/g)).toHaveLength(1)
-    expect(workflow.match(/CSC_IDENTITY_AUTO_DISCOVERY: 'false'/g)).toHaveLength(1)
+    expect(workflow.match(/CSC_IDENTITY_AUTO_DISCOVERY: 'false'/g)).toHaveLength(2)
     expect(workflow).not.toContain("CSC_LINK: ''")
     const config = parse(workflow)
     expect(config.jobs.macos.strategy['fail-fast']).toBe(false)
@@ -472,7 +472,7 @@ describe('GitHub release contract', () => {
       expect(testIndex).toBeGreaterThan(buildIndex)
       expect(steps.filter(step => step.run === 'npm run build')).toHaveLength(1)
       const packages = steps.filter(step => step.run?.includes('--publish never'))
-      expect(packages).toHaveLength(2)
+      expect(packages).toHaveLength(name === 'macos' ? 3 : 2)
       for (const step of packages) {
         expect(step.run).toContain('verify-target.mjs')
         expect(step.run).not.toContain('npm run build')
@@ -540,6 +540,51 @@ describe('GitHub release contract', () => {
       expect(jobs[name]?.needs).toContain('macos')
       expect(jobs[name]?.needs).toContain('sign-windows')
     }
+    expect(jobs['publish-unsigned']?.needs).toEqual(['macos', 'windows-x64'])
+  })
+
+  it('publishes unsigned production installers without the UKey signer', async () => {
+    const workflow = await readFile(path.join(projectRoot, '.github', 'workflows', 'release.yml'), 'utf8')
+    const { jobs } = parse(workflow) as {
+      jobs: Record<string, {
+        needs?: string | string[]
+        if?: string
+        steps?: Array<{ name?: string; if?: string; run?: string; env?: Record<string, string>; with?: { name?: string; path?: string } }>
+      }>
+    }
+
+    expect(workflow).toContain('  - unsigned')
+    expect(workflow).toContain('signed|prerelease|unsigned|resign')
+    expect(jobs['sign-windows']?.if).toContain("inputs.mode != 'unsigned'")
+    expect(jobs['sign-windows']?.if).not.toContain("inputs.mode == 'unsigned'")
+
+    const publishUnsigned = jobs['publish-unsigned']
+    expect(publishUnsigned?.needs).toEqual(['macos', 'windows-x64'])
+    expect(publishUnsigned?.if).toContain("inputs.mode == 'unsigned'")
+    expect(publishUnsigned?.if).toContain("inputs.target == 'all'")
+    expect(publishUnsigned?.if).toContain("needs.macos.result == 'success'")
+    expect(publishUnsigned?.if).toContain("needs.windows-x64.result == 'success'")
+    expect(publishUnsigned?.if).not.toContain('sign-windows')
+    expect(workflow).toContain('releases/unsigned/')
+    expect(workflow).toContain('太极-dsh $RELEASE_TAG（未签名）')
+
+    const macUnsigned = jobs.macos?.steps?.find(step => step.name === 'Build unsigned ${{ matrix.label }} package')
+    expect(macUnsigned?.if).toContain("inputs.mode == 'unsigned'")
+    expect(macUnsigned?.env?.CSC_IDENTITY_AUTO_DISCOVERY).toBe('false')
+    expect(macUnsigned?.run).toContain('electron-builder --mac')
+    expect(macUnsigned?.run).toContain('verify-target.mjs')
+    expect(macUnsigned?.run).not.toContain('electron-builder.dev.cjs')
+
+    const windowsRelease = jobs['windows-x64']?.steps?.find(step => step.name === 'Build Windows release package')
+    expect(windowsRelease?.if).toContain("inputs.mode == 'unsigned'")
+    expect(windowsRelease?.run).toContain('electron-builder-windows.mjs')
+    expect(windowsRelease?.run).not.toContain('electron-builder.dev.cjs')
+
+    const windowsUpload = jobs['windows-x64']?.steps?.find(step =>
+      step.with?.name === 'windows-x64' && step.if?.includes("inputs.mode == 'unsigned'")
+    )
+    expect(windowsUpload?.with?.path).toContain('dist/dsh-desktop-windows-x64-setup.exe')
+    expect(windowsUpload?.with?.path).not.toContain('dist-dev/')
   })
 
   it('uses local npm downloads and bounds Node setup on the persistent UKey signer', async () => {

@@ -25,7 +25,7 @@
 
 已安装的 macOS、Windows 包会自动检查更新。发布流程可以把新版本先按比例放开，再扩大到全部安装。
 
-Windows 在你同意后下载安装包并重启升级。macOS 打开对应安装包的下载链接，不在应用内替换。已发布的安装包也会出现在 [GitHub Releases](https://github.com/moshstudio/dsh-desktop/releases)。问题与贡献请使用 [Issues](https://github.com/moshstudio/dsh-desktop/issues)。
+Windows 在你同意后下载安装包并重启升级。macOS 打开对应安装包的下载链接，不在应用内替换。已发布的安装包也会出现在 [GitHub Releases](https://github.com/moshstudio/dsh-desktop/releases)。没有代码签名证书时，在 Actions 里选择 `unsigned`、平台 `all` 并填写版本号，流水线会打生产身份的未签名安装包并自动创建 GitHub Release；macOS 与 Windows 可能会提示未知发布者。问题与贡献请使用 [Issues](https://github.com/moshstudio/dsh-desktop/issues)。
 
 ## 太极-dsh 带来了什么
 
@@ -94,13 +94,13 @@ open -a "太极-dsh" --args --safe-mode
 
 当前安装包不代码签名。Windows 不校验 Authenticode，安装包完整性依赖 HTTPS 和 generic feed 的 sha512。
 
-| 平台 | 分发形式 | 状态 |
-| --- | --- | --- |
-| macOS Apple Silicon | DMG/ZIP | 支持 |
-| macOS Intel | DMG/ZIP | 支持 |
-| Windows x64 | NSIS 安装包 | 支持 |
-| Windows ARM64 | — | 当前不支持 |
-| Linux x64 | deb，本地资格验证 | 非正式发布渠道 |
+| 平台                | 分发形式          | 状态           |
+| ------------------- | ----------------- | -------------- |
+| macOS Apple Silicon | DMG/ZIP           | 支持           |
+| macOS Intel         | DMG/ZIP           | 支持           |
+| Windows x64         | NSIS 安装包       | 支持           |
+| Windows ARM64       | —                 | 当前不支持     |
+| Linux x64           | deb，本地资格验证 | 非正式发布渠道 |
 
 Harness 包含目标平台原生依赖，因此每一种安装包都在对应操作系统与架构上构建。Linux 自动更新和应用回滚当前不可用。
 

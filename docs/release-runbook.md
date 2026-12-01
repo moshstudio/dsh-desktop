@@ -6,13 +6,20 @@ The `Release desktop installers` Run workflow form has five inputs:
 
 | Input | Use |
 | --- | --- |
-| `mode` | `development` (default), `signed`, `prerelease`, `publish`, or `resign` |
-| `target` | `all` (default), `macos`, or `windows`; recovery publication requires `all`, resign requires `windows` |
-| `version` | Leave empty for development. Use non-`v` semver for signed/prerelease/resign; use the existing `vX.Y.Z` tag for publish |
+| `mode` | `development` (default), `signed`, `prerelease`, `unsigned`, `publish`, or `resign` |
+| `target` | `all` (default), `macos`, or `windows`; recovery publication and unsigned publication require `all`, resign requires `windows` |
+| `version` | Leave empty for development. Use non-`v` semver for signed/prerelease/unsigned/resign; use the existing `vX.Y.Z` tag for publish |
 | `source_run_id` | Original workflow run ID, required only for publish/resign |
 | `checks` | `standard` (default) or `extended` (adds Windows full tests, three-scale recovery UI, packaged desktop smoke and development archive verification) |
 
 - `development`: unsigned Dev packages, no signing or publication; uses the checked-out package version. Leave version and source empty.
+- `unsigned`: production-identity packages with no Apple or Windows signature, e.g. `version=0.14.0`. With `target=all`, CI creates or updates a GitHub Release titled as unsigned and, when ModelScope is configured, mirrors assets to `releases/unsigned/<version>/` only. It does not write `releases/latest`, does not notarize, does not run the UKey signer, and does not wait for Feishu approval. A single-platform run packages that platform and skips publication. macOS Gatekeeper and Windows SmartScreen can warn because the publisher is unknown; update integrity remains HTTPS plus the sha512 in the generated metadata. This does not replace a signed `v*` release.
+
+  ```bash
+  gh workflow run release.yml --ref main -f mode=unsigned -f target=all \
+    -f version=0.14.0 -f checks=standard
+  ```
+
 - `signed`: production-identity signed test packages, e.g. `version=0.13.0-test.4`. After the selected platforms pass signing/notarization, CI uploads installers and `test-changes.md` to ModelScope `test/<version>/<run_id>/` and sends a Feishu test-build notification. The note groups changes since the nearest reachable version tag, with baseline, build SHA and a comparison link; long lists link to the complete Markdown file. Both `v` and `V` tags are recognized, and a build exactly on a tag compares against the preceding tag. `MODELSCOPE_TOKEN` and `FEISHU_RELEASE_WEBHOOK` are required; generation, upload, verification or notification failure fails the job. GitHub Release and rollout do not run. These builds use the production app id/update feed, so installed copies may later see the live `latest` channel.
 - `prerelease`: production-identity signed packages, e.g. `version=2.1.0-rc.1`. Publish to GitHub `--prerelease` and ModelScope `releases/prerelease/` only with `target=all`. Single-platform runs sign that platform without publication.
 - `resign`: reuse an existing `windows-x64-unsigned` artifact. Set `target=windows`, `source_run_id` to its original run and `version` to its exact version. Only signing/repackaging runs.

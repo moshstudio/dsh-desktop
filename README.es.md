@@ -1,11 +1,12 @@
 <h1 align="center">
-  <img src="docs/images/readme-logo-black-rounded.svg" width="64" alt="Logotipo de DSH Desktop" valign="middle" />
-  DSH Desktop
+  <img src="docs/images/readme-logo-black-rounded.svg" width="64" alt="太极-dsh" valign="middle" />
+  太极-dsh
 </h1>
 
 <p align="center">
-  <strong>DSH Desktop by Dataelem</strong> es una aplicación Agent de escritorio desarrollada por el equipo de Dataelem sobre el framework DeepSeek Harness, disponible en ediciones de código abierto y <a href="https://www.dshdesktop.com/es/enterprise/">empresarial</a>.<br />
-  Sitio web oficial：<a href="https://www.dshdesktop.com/">www.dshdesktop.com</a>
+  <strong>太极-dsh</strong> es una aplicación Agent de escritorio multiplataforma mantenida por 陌上网络 sobre DeepSeek Harness.<br />
+  Sitio web：<a href="https://moshangwangluo.com">moshangwangluo.com</a> ·
+  Código：<a href="https://github.com/moshstudio/dsh-desktop">github.com/moshstudio/dsh-desktop</a>
 </p>
 
 <p align="center">
@@ -18,114 +19,102 @@
   <img alt="Windows" src="https://img.shields.io/badge/Windows-x64-171513.svg" />
 </p>
 
-![DSH Desktop con Preset portátiles, proveedores de modelos, control desde el teléfono y generación de PPTX editables](docs/images/dsh-desktop-hero-v021.png)
+Basada en DeepSeek Harness, con cuenta y puerta de enlace de modelos, mercado de plugins, estudio de imagen y vídeo, plantillas de Word / Excel / PPT, búsqueda web, recuperación de inicio y Workbench.
 
-Basado en DeepSeek Harness, con mejoras en la integración de modelos, plantillas de Word / Excel / PPT, recuperación de inicio y aplicaciones Workbench.
+## Descarga y actualizaciones
 
-## Descarga
+Las instalaciones de macOS y Windows buscan actualizaciones automáticamente. Una versión puede abrirse primero a un porcentaje de instalaciones y después a todas.
 
-Descarga DSH Desktop desde el [sitio web oficial](https://www.dshdesktop.com/es/).
+En Windows, la aplicación descarga el instalador y reinicia solo después de tu consentimiento. En macOS abre el enlace de descarga y no sustituye la aplicación en el sitio. Los instaladores publicados también se adjuntan a [GitHub Releases](https://github.com/moshstudio/dsh-desktop/releases). Usa [Issues](https://github.com/moshstudio/dsh-desktop/issues) para errores y contribuciones.
 
-DSH Desktop busca actualizaciones automáticamente. Las nuevas versiones se distribuyen primero a un grupo limitado de usuarios para probarlas y, una vez confirmada su estabilidad, se ofrecen a todos los usuarios.
+## Qué añade 太极-dsh
 
-## Comunidad
+DeepSeek Harness proporciona el Agent Runtime, la Web UI y el acceso básico a modelos. 太极-dsh añade:
 
-<p align="center">
-  Escanea el siguiente código QR con WeChat para unirte al grupo de DSH Desktop.<br />
-  <img src="docs/images/wechat-group-20260815.png" width="220" alt="Código QR del grupo de DSH Desktop en WeChat" /><br />
-  También puedes unirte a la <a href="https://discord.gg/7Xgf3qe3Qp">comunidad de DSH Desktop en Discord</a>.
-</p>
-
-## Qué añade DSH Desktop
-
-DeepSeek Harness proporciona el Agent Runtime, la Web UI y la conexión básica con modelos. DSH Desktop amplía estas bases con:
-
-- **Integración de modelos**: configuración inicial mejorada, búsqueda de modelos, configuración de entrada de imágenes y razonamiento, y compatibilidad con modelos externos.
-- **Plantillas de Office**: edición de plantillas nativas de Word, libros de ejemplo de Excel y plantillas PPT editables, junto con habilidades de negocio para crear DOCX, XLSX y PPTX; Python y dependencias de Office incluidos.
-- **Recuperación de fallos**: diagnósticos de inicio e interfaz, recuperación guiada, Modo seguro y acceso a un Agent de reparación, priorizando la conservación de sesiones y ajustes.
-- **Workbench**: explorar, instalar desde el mercado o importar localmente y abrir aplicaciones que reutilizan las conversaciones de Harness.
-- **Preset portátiles**: importar y exportar [paquetes `.dshpreset`](docs/preset-packages.md), con comprobación de conflictos y advertencias de confianza.
-- **Acceso desde el teléfono**: vinculación por QR y continuación de sesiones por LAN o un túnel público opcional.
-- **Experiencia nativa**: gestión del inicio y cierre de Harness, selector de carpetas del sistema, menús y ventanas nativos, conservación de datos y búsqueda automática de actualizaciones.
+- **Cuenta y puerta de enlace**: inicia sesión con una cuenta 太极 y conecta la puerta de enlace de modelos. La página oficial de cuenta permanece desactivada.
+- **Mercado de plugins**: `taichi-dshmarket` explora, instala, actualiza y activa o desactiva plugins. El catálogo lo proporciona la puerta de enlace 太极. Está adaptado de [dsh-market](https://github.com/dsh-market/dsh-market) v1.77.1 y puede convivir con el paquete comunitario del mismo origen.
+- **Imagen y vídeo**: texto a imagen, imagen a imagen, texto a vídeo e imagen a vídeo, además de lienzo infinito, galería, plantillas de prompt, conjuntos de comercio y prueba de ropa.
+- **Búsqueda web**: búsqueda y descarga a través de la puerta de enlace 太极.
+- **Plantillas de Office**: plantillas nativas de Word, libros de ejemplo de Excel y plantillas PPT editables para crear DOCX, XLSX y PPTX. Python y las dependencias de Office vienen incluidos.
+- **Recuperación**: diagnósticos de inicio e interfaz, recuperación guiada, Modo seguro y un Agent de reparación, pensados para conservar sesiones y ajustes.
+- **Workbench**: explorar, instalar desde el mercado o importar en local y abrir aplicaciones que reutilizan las conversaciones de Harness.
+- **Preset portátiles**: importar y exportar [paquetes `.dshpreset`](docs/preset-packages.md), con comprobación de conflictos y avisos de confianza.
+- **Teléfono**: emparejar desde la barra lateral y continuar la sesión por LAN o por un túnel público opcional.
+- **Experiencia nativa**: arranque y cierre de Harness, selector de carpetas del sistema, menús y ventanas nativos, conservación de datos y búsqueda automática de actualizaciones.
 
 ## Suite Office
 
 Elige un modo Word, Excel o PPT, una plantilla y los materiales para que el Agent cree archivos editables.
 
-- **Word**: conserva el diseño y los estilos de plantillas nativas para avisos, actas e informes, con salida DOCX.
+- **Word**: conserva el diseño y los estilos nativos para avisos, actas e informes, con salida DOCX.
 - **Excel**: organiza datos, análisis y gráficos a partir de libros de ejemplo, con salida XLSX.
-- **PPT**: **16 plantillas integradas y 192 diseños**, salida PPTX editable e importación de plantillas personales. Las vistas previas integradas están en inglés; las presentaciones admiten inglés y chino. El idioma de la vista previa no determina el resultado.
+- **PPT**: **16 plantillas integradas y 192 diseños**, salida PPTX editable e importación de plantillas personales. Las vistas previas integradas están en inglés y hay fuentes en chino. El idioma de la vista previa no determina el resultado.
 
-Python y las dependencias de Office vienen incluidos, sin instalar otro entorno de ejecución. Las instrucciones del modo de plantillas PPT solo se aplican cuando está activado en la sesión actual.
+Python y las dependencias de Office vienen incluidos. Las instrucciones del modo de plantillas PPT solo se aplican cuando está activado en la sesión actual. El Modo seguro no carga Office ni PPT.
 
 ## Workbench
 
-Workbench combina interfaces específicas de negocio con conversaciones del Agent para ofrecer algo más que un chat.
+Workbench combina interfaces de negocio con conversaciones del Agent.
 
-Explora, marca como favoritas e instala aplicaciones del mercado, o importa un Workbench desarrollado localmente. Utiliza su interfaz junto con las conversaciones asociadas del Agent; después de instalar o actualizar, reinicia cuando se indique. Quitar un Workbench conserva las sesiones y los archivos del proyecto.
+Explora, marca como favoritas e instala aplicaciones del mercado, o importa un Workbench local. Tras instalar o actualizar, reinicia cuando se indique. Quitar un Workbench conserva las sesiones y los archivos del proyecto.
 
 ## Acceso desde el teléfono
 
-Elige **Connect Phone…** en el menú `Harness` y escanea el QR. Por Wi-Fi la conexión es inmediata; por internet también debes introducir la contraseña de 6 dígitos del ordenador. Por defecto caduca en 5 minutos; solo se guarda una contraseña duradera si lo autorizas en la ventana de conexión.
+Con la barra lateral abierta, elige **Conectar teléfono** para abrir el emparejamiento y escanear el QR. Cuando ya hay un teléfono, el mismo control pasa a **Administrar conexión del teléfono**. En Windows también puedes elegir **Conectar teléfono…** en el menú **Aplicación** de la barra de título. El menú **太极-dsh** de macOS no incluye esta entrada.
 
-Puedes usar la LAN o un túnel público temporal. Si Cloudflare no está disponible se usa Pinggy; el servicio gratuito de Pinggy caduca tras unos 60 minutos.
+- Por Wi-Fi, escanear conecta de inmediato.
+- Por el túnel de internet, introduce la contraseña de 6 dígitos que muestra el ordenador. Por defecto es temporal: 5 minutos y solo en memoria. Una contraseña duradera se crea solo si lo autorizas en la ventana de conexión.
 
-Si Cloudflare no se inicia, la aplicación intenta usar Pinggy. Si aparece el enlace de Cloudflare pero el teléfono no puede abrirlo, selecciona **Can’t open? Try another link** para cambiar a Pinggy.
+Harness permanece en un puerto aleatorio de `127.0.0.1`. El acceso del teléfono usa un puente emparejado aparte. Cloudflare Quick Tunnel es la vía larga habitual. Pinggy gratuito es la reserva cuando Cloudflare no está disponible (por ejemplo, en China continental) y caduca en unos 60 minutos. Desconectar el teléfono en el escritorio invalida la sesión móvil.
+
+Si Cloudflare no arranca, la aplicación prueba Pinggy. Si ya aparece el enlace de Cloudflare pero el teléfono no puede abrirlo, elige **Can’t open? Try another link**.
 
 ## Modo seguro y recuperación
 
-Si un plugin de terceros impide el inicio o la visualización, DSH Desktop relaciona la evidencia del Runtime y del frontend con los plugins instalados y abre una recuperación guiada.
+Si un plugin de terceros impide el inicio o la visualización, 太极-dsh lo identifica con la evidencia del Runtime y del frontend y abre una recuperación guiada.
 
-Elige **Restart as Safe Mode…** en el menú `Harness` para bloquear temporalmente plugins externos y conservar el Agent, las sesiones, los modelos y los espacios de trabajo. Desactiva el plugin problemático en la pantalla de gestión y reinicia normalmente para comprobar la recuperación. Desactivarlo no elimina el plugin ni los datos y puedes volver a activarlo después.
+En macOS, elige **Reiniciar en modo seguro…** en el menú **太极-dsh**. En Windows, elige el mismo elemento en el menú **Aplicación** de la barra de título. El Modo seguro bloquea temporalmente los plugins externos y conserva el Agent, las sesiones, los modelos y los espacios de trabajo. Desactiva el plugin problemático y reinicia con normalidad. Desactivarlo no borra el plugin ni los datos.
 
-La pantalla de recuperación busca actualizaciones compatibles de los plugins y permite instalarlas cuando están disponibles. El Modo seguro también permite actualizar varios plugins a la vez. Para pedir ayuda, pasa el cursor sobre **WeChat group** para mostrar el código QR, o haz clic en **Discord** para abrir la comunidad.
+La pantalla de recuperación busca actualizaciones compatibles. El Modo seguro también permite actualizar varios plugins a la vez.
 
 Si no puedes abrir la interfaz normal, inicia la aplicación con `--safe-mode`. En macOS:
 
 ```sh
-open -a "DSH Desktop" --args --safe-mode
+open -a "太极-dsh" --args --safe-mode
 ```
 
 ## Datos locales y seguridad
 
-- Las sesiones y los ajustes se guardan localmente en los datos de usuario y se conservan al actualizar la aplicación.
+- Las sesiones y los ajustes se guardan localmente y se conservan al actualizar la aplicación.
 - El navegador lateral integrado está aislado de los privilegios de la aplicación; los enlaces externos habituales se abren en el navegador del sistema.
-- Vincula el teléfono escaneando el código; por internet también se requiere la contraseña mostrada en el ordenador.
-- Los archivos y comandos del Agent están sujetos a controles de permisos. Aprueba las acciones sensibles con cuidado e instala solo plugins de confianza.
+- El teléfono se vincula con el QR; por internet también hace falta la contraseña del ordenador.
+- Los archivos y comandos del Agent tienen controles de permisos. Aprueba las acciones sensibles e instala solo plugins de confianza.
 
 ## Plataformas compatibles
 
+Los instaladores actuales no están firmados. Windows no verifica Authenticode. La integridad depende de HTTPS y del sha512 del feed genérico.
+
 | Plataforma | Distribución | Estado |
 | --- | --- | --- |
-| macOS Apple Silicon | DMG/ZIP firmados y notarizados | Compatible |
-| macOS Intel | DMG/ZIP firmados y notarizados | Compatible |
-| Windows x64 | Instalador NSIS firmado | Compatible |
+| macOS Apple Silicon | DMG/ZIP | Compatible |
+| macOS Intel | DMG/ZIP | Compatible |
+| Windows x64 | Instalador NSIS | Compatible |
 | Windows ARM64 | — | No compatible actualmente |
-| Linux | — | No compatible actualmente |
+| Linux x64 | deb, calificación local | No es un canal de publicación oficial |
 
-Harness incluye dependencias nativas, por lo que cada artefacto se compila en el sistema operativo y la arquitectura correspondientes.
+Harness incluye dependencias nativas, así que cada instalador se compila en el sistema y la arquitectura correspondientes. La actualización automática y la reversión de la aplicación no están disponibles en Linux.
 
 ## Desarrollo y arquitectura
 
-- [Guía de desarrollo](docs/development.md) — configuración, validación, mantenimiento de parches y empaquetado nativo
+- [Guía de desarrollo](docs/development.md) — configuración, validación, parches y empaquetado nativo
 - [Arquitectura](docs/architecture.md) — Runtime, datos, seguridad, recuperación, teléfono y actualizaciones
 - [Guía de publicación](docs/release-runbook.md) — firma y controles de publicación
 - [Formato de paquetes Preset](docs/preset-packages.md) — contrato de Agent Preset portátil
 
-Antes de enviar cambios, ejecuta `npm test`, `npm run typecheck` y `npm run build`, y prueba en la aplicación real el flujo afectado. Nunca incluyas claves API reales en Issue, registros, capturas o datos de prueba.
-
-## Proyectos amigos
-
-[dsh-market](https://github.com/dsh-market/dsh-market) es el mercado comunitario de plugins para DeepSeek Harness. Desde Harness puedes buscar y previsualizar plugins, instalar o actualizar paquetes, activarlos o desactivarlos y cambiar temas.
+Antes de enviar cambios, ejecuta `npm test`, `npm run typecheck` y `npm run build`, y prueba el flujo afectado. No incluyas claves API reales en Issue, registros, capturas o datos de prueba.
 
 ## Licencia
 
-DSH Desktop se publica bajo la [licencia MIT](LICENSE).
+太极-dsh se publica bajo la [licencia MIT](LICENSE) y lo mantiene 陌上网络.
 
-DeepSeek Harness y sus dependencias siguen sujetos a sus licencias y políticas de marcas correspondientes. DSH Desktop es una aplicación de escritorio comunitaria independiente.
-
-## Conoce la edición empresarial
-
-La edición empresarial combina el cliente de escritorio BISHENG con el servidor de la plataforma empresarial BISHENG. El cliente, basado en DSH Desktop, permite trabajar con archivos locales y modelos, conocimiento, herramientas y habilidades autorizados mediante una cuenta empresarial. El servidor configura recursos y permisos de forma centralizada y gestiona créditos y uso. Tanto el cliente como el servidor BISHENG de la edición empresarial son de código abierto; su código fuente está disponible en los repositorios siguientes.
-
-[Código de la plataforma de gestión empresarial](https://github.com/dataelement/bisheng) · [Repositorio del cliente empresarial](https://github.com/dataelement/bisheng-desktop) · [Acerca de la edición empresarial](https://www.dshdesktop.com/es/enterprise/)
+DeepSeek Harness y sus dependencias siguen sujetos a sus licencias y políticas de marcas.

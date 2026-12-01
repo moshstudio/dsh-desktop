@@ -82,6 +82,24 @@ const CHINA_NPM_FALLBACK = 'https://registry.npmmirror.com'
 const GITHUB_PROXY_CHINA = 'https://gh-proxy.com'
 const GITHUB_PROXY_CHINA_FALLBACK = 'https://ghfast.top'
 
+/**
+ * Public prefixes the China region may use for unauthenticated GitHub reads.
+ *
+ * The region probe races these against a direct request. A custom prefix and
+ * `DSHM_GITHUB_PROXY` are not in this list: they are an escape hatch, not
+ * evidence that the mainland route is faster.
+ */
+export const CHINA_GITHUB_PROXIES: readonly string[] = [GITHUB_PROXY_CHINA, GITHUB_PROXY_CHINA_FALLBACK]
+
+/** A concrete region, or the persistent automatic choice. */
+export type RegionChoice = Region | 'auto'
+
+/** Narrow an untrusted value to a region choice, or null. */
+export function asRegionChoice(value: unknown): RegionChoice | null {
+  if (value === 'auto') return 'auto'
+  return asRegion(value)
+}
+
 /** GitHub transports that fail independently on filtered networks. */
 export type GithubService = 'git' | 'raw' | 'avatar'
 

@@ -158,6 +158,7 @@ const CHANNEL_HINT: Record<Channel, string> = {
 }
 
 const REGIONS: Region[] = ['global', 'china']
+type RegionChoice = Region | 'auto'
 const asRegion = (value: unknown): Region | null =>
   REGIONS.includes(value as Region) ? (value as Region) : null
 
@@ -339,7 +340,7 @@ export function SettingsCard({ t, locale, onRemoved, sidebar, entries }: Setting
         if (live) {
           setStatus({
             version: null, restart: false, channel: 'stable', channels: ['stable', 'beta'],
-            region: 'global', regions: REGIONS, regionAuto: false,
+            region: 'global', regions: REGIONS, regionAuto: true,
             githubProxyCustom: null, githubProxyManaged: false, selfManaged: true, selfUninstallReachable: true, buildEnv: {}, anonymousCount: null,
           })
         }
@@ -454,17 +455,18 @@ export function SettingsCard({ t, locale, onRemoved, sidebar, entries }: Setting
    * Select a download region — and show the one the SERVER accepted, on the
    * same reasoning as the channel above.
    *
-   * A hand-made choice retires the one-time notice: the market no longer has
-   * anything to explain once the user has answered for themselves.
+   * `auto` is a mode, not a route. The response names the concrete region
+   * the check just chose, and whether automatic mode is still in force.
    */
-  const onRegion = useCallback((next: Region) => {
+  const onRegion = useCallback((next: RegionChoice) => {
     setError(null)
     void (async () => {
       try {
-        const body = await post(api('/taichi-dsh-market/region'), { region: next }) as { ok?: boolean; error?: string; region?: string }
+        const body = await post(api('/taichi-dsh-market/region'), { region: next }) as { ok?: boolean; error?: string; region?: string; regionAuto?: boolean }
         if (body.ok !== true) { setError(body.error ?? t('setSelfFailed')); return }
-        const accepted = asRegion(body.region) ?? next
-        setStatus(current => (current === null ? current : { ...current, region: accepted, regionAuto: false }))
+        const accepted = asRegion(body.region) ?? (next === 'auto' ? 'global' : next)
+        const regionAuto = body.regionAuto === true
+        setStatus(current => (current === null ? current : { ...current, region: accepted, regionAuto }))
         // Re-read the resolved proxy rather than deriving it here. The card
         // knows which regions exist because the server told it; it must not
         // start knowing what each one RESOLVES to, or the routing table would
@@ -773,22 +775,19 @@ export function SettingsCard({ t, locale, onRemoved, sidebar, entries }: Setting
         // which build of the market itself arrives.
         row(
           t('setRegion'),
-          // The hint carries the explanation of an automatic choice when
-          // there is one to make, and the plain description of the selected
-          // region otherwise. One line either way — a notice that pushes the
-          // description off screen would trade a permanent answer for a
-          // temporary one.
           status?.regionAuto === true
-            ? `${t(REGION_HINT[status.region])} ${t('setRegionAuto')}`
+            ? `${t('setRegionAutoHint')} ${t('setRegionAutoCurrent')} ${t(REGION_LABEL[status.region])}`
             : t(REGION_HINT[status?.region ?? 'global']),
           h('div', { className: css.setSeg },
-            (status?.regions ?? REGIONS).map(id => h('button', {
+            (['auto', ...(status?.regions ?? REGIONS)] as RegionChoice[]).map(id => h('button', {
               key: id,
               type: 'button',
-              className: status?.region === id ? `${css.setSegBtn} ${css.setSegOn}` : css.setSegBtn,
+              className: (status?.regionAuto === true ? 'auto' : status?.region) === id
+                ? `${css.setSegBtn} ${css.setSegOn}`
+                : css.setSegBtn,
               disabled: busy || status === null,
               onClick: () => { onRegion(id) },
-            }, t(REGION_LABEL[id]))),
+            }, t(id === 'auto' ? 'setRegionAuto' : REGION_LABEL[id]))),
           )),
         status?.anonymousCount !== null && status?.anonymousCount !== undefined ? row(
           t('setCount'),

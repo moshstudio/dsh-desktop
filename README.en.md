@@ -1,11 +1,12 @@
 <h1 align="center">
-  <img src="docs/images/readme-logo-black-rounded.svg" width="64" alt="DSH Desktop logo" valign="middle" />
-  DSH Desktop
+  <img src="docs/images/readme-logo-black-rounded.svg" width="64" alt="太极-dsh" valign="middle" />
+  太极-dsh
 </h1>
 
 <p align="center">
-  <strong>DSH Desktop by Dataelem</strong> is a desktop Agent application built by the Dataelem team on the DeepSeek Harness framework, available in open-source and <a href="https://www.dshdesktop.com/en/enterprise/">enterprise editions</a>.<br />
-  Website: <a href="https://www.dshdesktop.com/">www.dshdesktop.com</a>
+  <strong>太极-dsh</strong> is a cross-platform desktop Agent app maintained by 陌上网络 on DeepSeek Harness.<br />
+  Website: <a href="https://moshangwangluo.com">moshangwangluo.com</a> ·
+  Source: <a href="https://github.com/moshstudio/dsh-desktop">github.com/moshstudio/dsh-desktop</a>
 </p>
 
 <p align="center">
@@ -18,34 +19,27 @@
   <img alt="Windows" src="https://img.shields.io/badge/Windows-x64-171513.svg" />
 </p>
 
-![DSH Desktop overview with portable presets, model providers, phone control, and editable PPT generation](docs/images/dsh-desktop-hero-v021.png)
+Built on DeepSeek Harness, with a built-in account and model gateway, plugin market, image and video studio, Word / Excel / PPT templates, web search, startup recovery, and workbenches.
 
-Built on DeepSeek Harness, with enhanced model-provider integration, Word / Excel / PPT templates, startup recovery, and workbenches in a ready-to-use desktop app.
+## Download and updates
 
-## Download
+Installed macOS and Windows builds check for updates automatically. A release can roll out to a percentage of installs before it opens to everyone.
 
-Download DSH Desktop from the [official website](https://www.dshdesktop.com/en/).
+On Windows, the app downloads the installer and restarts only after you agree. On macOS, it opens the installer download link and does not replace the app in place. Published installers are also attached to [GitHub Releases](https://github.com/moshstudio/dsh-desktop/releases). Use [Issues](https://github.com/moshstudio/dsh-desktop/issues) for bugs and contributions.
 
-DSH Desktop automatically checks for updates. New versions undergo a staged rollout for testing before being released to all users once confirmed stable.
+## What 太极-dsh adds
 
-## Community
+DeepSeek Harness provides the Agent runtime, Web UI, and basic model access. 太极-dsh adds:
 
-<p align="center">
-  Scan the QR code below with WeChat to join the DSH Desktop community group.<br />
-  <img src="docs/images/wechat-group-20260815.png" width="220" alt="DSH Desktop WeChat group QR code" /><br />
-  Prefer Discord? <a href="https://discord.gg/7Xgf3qe3Qp">Join the DSH Desktop Discord community</a>.
-</p>
-
-## What DSH Desktop adds
-
-DeepSeek Harness provides the Agent runtime, Web UI, and basic model-provider integration. DSH Desktop builds on these foundations with:
-
-- **Model-provider integration**: improved provider setup and onboarding, model search, image-input and reasoning-capability configuration, and third-party model compatibility.
-- **Office templates**: native Word template editing, Excel example workbooks, and editable PPT templates, paired with business skills to create DOCX, XLSX, and PPTX; Python and Office processing dependencies ship with the desktop app.
+- **Account and model gateway**: sign in with a 太极 account and connect the model gateway. The official account page stays off.
+- **Plugin market**: built-in `taichi-dshmarket` browses, installs, updates, and enables or disables plugins. The catalog comes from the 太极 gateway. It is adapted from upstream [dsh-market](https://github.com/dsh-market/dsh-market) v1.77.1 and can run beside the community package of the same origin.
+- **Image and video**: text-to-image, image-to-image, text-to-video, and image-to-video, plus an infinite canvas, gallery, prompt templates, ecommerce sets, and outfit try-on.
+- **Web search**: web search and fetch through the 太极 gateway.
+- **Office templates**: native Word template editing, Excel example workbooks, and editable PPT templates, paired with business skills to create DOCX, XLSX, and PPTX. Python and Office processing dependencies ship with the desktop app.
 - **Startup and plugin recovery**: startup and frontend diagnostics, guided recovery, Safe Mode, and a repair Agent entry point, designed to preserve user sessions and settings.
 - **Workbenches**: browse, install, and open workbench apps through market installation or local import, reusing Harness conversations.
 - **Portable Agent presets**: import and export custom presets as [`.dshpreset` packages](docs/preset-packages.md), with conflict checks and trust warnings before installation.
-- **Phone access**: pair by QR code and continue sessions over the local network or an optional public tunnel.
+- **Phone access**: pair from the sidebar and continue sessions over the local network or an optional public tunnel.
 - **Native desktop experience**: managed Harness startup and shutdown, system directory pickers, native menus and windows, user-data preservation across upgrades, and automatic update checks.
 
 ## Office suite
@@ -54,9 +48,9 @@ Word, Excel, and PPT modes let you choose a template and provide source material
 
 - **Word**: preserve native template layout and styles for notices, minutes, and reports, with DOCX output.
 - **Excel**: organize data, analyses, and charts using example workbooks, with XLSX output.
-- **PPT**: **16 built-in templates and 192 layouts** with editable PPTX output and support for importing personal templates. Built-in previews use English; generated decks support English and Chinese. Preview language does not determine output language.
+- **PPT**: **16 built-in templates and 192 layouts** with editable PPTX output and support for importing personal templates. Built-in previews are English, with Chinese sources alongside them. Preview language does not determine output language.
 
-Python and Office processing dependencies ship with the desktop app, so no separate runtime installation is needed. PPT template-mode instructions apply only when that mode is enabled for the current session.
+Python and Office processing dependencies ship with the desktop app, so no separate runtime installation is needed. PPT template-mode instructions apply only when that mode is enabled for the current session. Safe Mode does not load Office or PPT.
 
 ## Workbenches
 
@@ -66,7 +60,7 @@ Browse, favorite, and install apps from the workbench market, or import a locall
 
 ## Phone access
 
-Choose **Connect Phone…** from the `Harness` menu and scan the pairing code.
+With the sidebar expanded, choose **Connect phone** to open the pairing page and scan the QR code. After a phone is connected, the same control becomes **Manage phone connection**. On Windows you can also choose **Connect Phone…** from the caption **Application** menu. The macOS **太极-dsh** menu does not include it.
 
 - On Wi-Fi, scanning connects immediately.
 - Over the internet tunnel, the phone enters a 6-digit pairing password shown only on the computer. By default the password is temporary (5 minutes, memory only). A durable password is created only after you opt in on the Connect Phone window.
@@ -77,16 +71,16 @@ If Cloudflare fails to start, the app tries Pinggy. If a Cloudflare pairing link
 
 ## Safe Mode and recovery
 
-If a third-party plugin interferes with startup or rendering, DSH Desktop can identify the implicated plugin from runtime and frontend evidence and open a guided recovery surface.
+If a third-party plugin interferes with startup or rendering, 太极-dsh can identify the implicated plugin from runtime and frontend evidence and open a guided recovery surface.
 
-Choose **Restart as Safe Mode…** from the `Harness` menu to temporarily block third-party plugins while keeping the Agent, sessions, model settings, and workspaces available. Disable a problematic plugin in the management screen, then restart normally to verify recovery. Disabling preserves the plugin and user data, and you can re-enable it later.
+On macOS, choose **Restart as Safe Mode…** from the **太极-dsh** menu. On Windows, choose the same item from the caption **Application** menu. Safe Mode temporarily blocks third-party plugins while keeping the Agent, sessions, model settings, and workspaces available. Disable a problematic plugin in the management screen, then restart normally to verify recovery. Disabling preserves the plugin and user data, and you can re-enable it later.
 
-Recovery screens check for compatible plugin updates. When available, you can upgrade an affected plugin; Safe Mode also offers batch upgrades. For help, hover over **WeChat group** to display its QR code, or click **Discord** to open the community.
+Recovery screens check for compatible plugin updates. When available, you can upgrade an affected plugin; Safe Mode also offers batch upgrades.
 
-If the normal interface cannot be reached, start DSH Desktop with `--safe-mode`. On macOS:
+If the normal interface cannot be reached, start 太极-dsh with `--safe-mode`. On macOS:
 
 ```sh
-open -a "DSH Desktop" --args --safe-mode
+open -a "太极-dsh" --args --safe-mode
 ```
 
 ## Local data and security
@@ -98,15 +92,17 @@ open -a "DSH Desktop" --args --safe-mode
 
 ## Platform support
 
+Current installers are not code-signed. Windows does not verify Authenticode. Installer integrity relies on HTTPS and the sha512 in the generic update feed.
+
 | Platform | Distribution | Status |
 | --- | --- | --- |
-| macOS Apple Silicon | Signed and notarized DMG/ZIP | Supported |
-| macOS Intel | Signed and notarized DMG/ZIP | Supported |
-| Windows x64 | Code-signed NSIS installer | Supported |
+| macOS Apple Silicon | DMG/ZIP | Supported |
+| macOS Intel | DMG/ZIP | Supported |
+| Windows x64 | NSIS installer | Supported |
 | Windows ARM64 | — | Not currently supported |
-| Linux | — | Not currently supported |
+| Linux x64 | deb, local qualification | Not an official release channel |
 
-Harness includes target-native dependencies, so every release artifact is built on the matching operating system and architecture.
+Harness includes target-native dependencies, so every installer is built on the matching operating system and architecture. Automatic update and application rollback are not available on Linux.
 
 ## Development and architecture
 
@@ -119,18 +115,8 @@ Contributions are welcome. Start with the public engineering documentation:
 
 Before submitting a change, run `npm test`, `npm run typecheck`, and `npm run build`, then exercise the affected real application flow. Never include real API keys in issues, logs, screenshots, or test data.
 
-## Friends
-
-[dsh-market](https://github.com/dsh-market/dsh-market) is the community plugin market for DeepSeek Harness. Browse and search plugins, preview screenshots, install or update packages, enable or disable plugins, and switch themes from the Harness interface.
-
 ## License
 
-DSH Desktop is open source under the [MIT License](LICENSE).
+太极-dsh is open source under the [MIT License](LICENSE) and is maintained by 陌上网络.
 
-DeepSeek Harness and its dependencies remain subject to their respective upstream licenses and trademark policies. DSH Desktop is an independent community desktop application.
-
-## Learn about the enterprise edition
-
-The enterprise edition combines the BISHENG desktop client with the BISHENG enterprise platform server. Built on DSH Desktop, the client works with local files and enterprise-authorized models, knowledge, tools and skills through an enterprise account. The server centrally configures resources and permissions and manages credits and usage. Both the BISHENG client and server for the enterprise edition are open source; their source code is available in the repositories below.
-
-[Enterprise management platform source](https://github.com/dataelement/bisheng) · [Enterprise client repository](https://github.com/dataelement/bisheng-desktop) · [About the enterprise edition](https://www.dshdesktop.com/en/enterprise/)
+DeepSeek Harness and its dependencies remain subject to their respective upstream licenses and trademark policies.

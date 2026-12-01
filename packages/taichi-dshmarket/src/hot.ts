@@ -442,19 +442,19 @@ export interface MarketState {
   /**
    * The download region in force, absent until something has decided one.
    *
-   * Absent means "nobody has decided yet", which is what triggers the
-   * one-time network probe. Once a value is here — whether the probe wrote
-   * it or the user picked it — no further probing happens, so the market
-   * does not silently change routes between runs.
+   * Absent means "nobody has decided yet", which triggers a probe. While
+   * {@link regionAuto} is set this field is still a concrete region — the
+   * one the last probe chose — so installers and in-process routing can
+   * read it without knowing the mode. A value here without `regionAuto`
+   * is a pin: the market keeps using it and does not probe again.
    */
   region?: Region
   /**
-   * Whether `region` was chosen by the probe rather than by the user.
+   * Persistent automatic mode, not a one-time notice.
    *
-   * Only drives a one-time notice explaining why the market picked what it
-   * picked. A user who never learns a route was chosen for them has no way
-   * to know the setting exists, and no reason to look for it when something
-   * downloads oddly.
+   * True means every market start probes again and may replace `region`.
+   * A manual global/china choice clears it. With no region stored, automatic
+   * is the default. A pinned region with the flag absent stays pinned.
    */
   regionAuto?: boolean
   /**
@@ -833,8 +833,9 @@ export function readMarketState(profileDir: string): MarketState {
       groupOrder,
       channel: asChannel(state.channel) ?? undefined,
       region: asRegion(state.region) ?? undefined,
-      // Only meaningful beside a region, and only when true: a stray flag
-      // with no region would promise a notice about a choice nobody made.
+      // Automatic mode is only meaningful beside a concrete region. A stray
+      // flag with no region would re-probe forever without a route to serve
+      // while the check is in flight.
       regionAuto: state.regionAuto === true && asRegion(state.region) !== null ? true : undefined,
       favorites: favoriteUrls(state.favorites),
       blocked: blockedNames(state.blocked),

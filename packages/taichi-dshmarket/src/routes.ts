@@ -61,10 +61,10 @@ import { checkoutSourceExists, detachCheckoutLink, failureDetail, groupConflicts
 import { classifyPnpmFailure } from './pnpm-compat.ts'
 import { asChannel, CHANNELS, DIST_TAG, resolveChannel, type Channel } from './channels.ts'
 import {
-  asRegion, githubProxyManaged, normalizeGithubProxy, REGIONS, routesFor, setActiveRegion,
+  asRegionChoice, githubProxyManaged, normalizeGithubProxy, REGIONS, routesFor, setActiveRegion,
   setCustomGithubProxy, type Region,
 } from './regions.ts'
-import { resolveRegion } from './region-probe.ts'
+import { resolveRegion, warmChinaGithubRoutes } from './region-probe.ts'
 import { acceleratedTarget, resolveHeadCommit } from './accelerate.ts'
 import { mismatchedWorkspaceRoot } from './github-install-target.ts'
 import { sourceWebUrl, updateNotesFor } from './changelog.ts'
@@ -817,12 +817,16 @@ export function mountMarketRoutes(
   // The download region: which mirrors every outbound request uses.
   //
   // `global` until something decides otherwise, so nothing waits on the
-  // network to start serving. A machine with no region on record gets one
-  // probed in the background below; a machine that already has one is
-  // routed immediately.
+  // network to start serving. Automatic mode, and a machine with no region
+  // on record, probes in the background and may switch. A pin is routed
+  // immediately and left alone.
   if (marketState.region !== undefined) config.region = marketState.region
   let region: Region = config.region ?? 'global'
+  // No pin and no operator region: automatic is the default, including
+  // while the first probe is still in flight. Otherwise the card would
+  // highlight Global for those few seconds and read as a choice.
   let regionAuto = marketState.regionAuto === true
+    || (marketState.region === undefined && config.region === undefined)
   const applyRegion = (next: Region): void => {
     region = next
     // The shared holder every reader consults, plus the one consumer that
@@ -832,29 +836,52 @@ export function mountMarketRoutes(
     setUpdateRegistry(routesFor(next).npmRegistry)
   }
   applyRegion(region)
-  // Probe only when NOTHING has decided a region — not the saved state, and
-  // not the composition either. An operator who wrote `region:` into their
-  // profile has answered the question the probe exists to ask, and measuring
-  // over the top of that answer would quietly override a deliberate choice a
-  // few seconds after boot.
-  if (config.region === undefined) {
-    void resolveRegion(undefined).then(({ region: probed }) => {
-      // A manual choice made while the probe was pending, or a replacement
-      // mount created after this one was disposed, owns the region now.
-      if (disposed || config.region !== undefined) return
+  // Bumped by a pin or a newer automatic check, so a probe that finishes
+  // late cannot write over the choice that superseded it.
+  let regionGeneration = 0
+  /**
+   * Measure the network and adopt the winner, unless a newer choice landed
+   * while the requests were in flight.
+   *
+   * Automatic mode does this on every start. A machine with no region at
+   * all does it once and then stays automatic, so the next start can
+   * notice that the network changed. A pin — a saved region without
+   * `regionAuto`, or a region the composition named — does not call this.
+   */
+  const adoptAutoRegion = (): Promise<{ region: Region; applied: boolean }> => {
+    regionGeneration += 1
+    const generation = regionGeneration
+    return resolveRegion(marketState.region, undefined, process.env, true).then(({ region: probed }) => {
+      if (disposed || generation !== regionGeneration) return { region, applied: false }
+      const previous = region
       applyRegion(probed)
       regionAuto = true
-      // Persisted as the decision, not re-probed each boot: a market that
-      // silently changes routes between runs makes "it was fast yesterday"
-      // impossible to investigate.
       marketState.region = probed
       marketState.regionAuto = true
       config.region = probed
       writeMarketState(activeProfileDir, marketState)
-      // The listing was fetched before the region was known.
-      forgetCatalog()
-      invalidateUpdates()
-    }).catch(() => { /* an undecided region simply stays global */ })
+      // Caches filled from the other region's origins are not this region's
+      // answers. An unchanged region keeps them.
+      if (previous !== probed) {
+        forgetCatalog()
+        invalidateUpdates()
+      }
+      if (probed === 'china') {
+        void warmChinaGithubRoutes().catch(() => { /* the static order remains */ })
+      }
+      return { region: probed, applied: true }
+    })
+  }
+  // Probe when automatic mode is on, or when nothing — not the saved state
+  // and not the composition — has named a region. An operator who wrote
+  // `region:` into their profile has answered the question, and measuring
+  // over the top of that answer would quietly override a deliberate choice.
+  // Choosing automatic in the settings UI writes `regionAuto` and from then
+  // on this state outranks that composition.
+  if (marketState.regionAuto === true || config.region === undefined) {
+    void adoptAutoRegion().catch(() => { /* an undecided region simply stays global */ })
+  } else if (region === 'china') {
+    void warmChinaGithubRoutes().catch(() => { /* the static order remains */ })
   }
   const themes = createThemeManager(host, config.profile, disabled, activeProfileDir)
 
@@ -5701,9 +5728,9 @@ export function mountMarketRoutes(
           githubRoutes: routesFor(region).githubRoutes,
           githubProxyCustom: marketState.githubProxy ?? null,
           githubProxyManaged: githubProxyManaged(),
-          // Whether the region was decided by the network check rather than
-          // by the user — the card explains a choice it made on their behalf
-          // exactly once, so nobody has to wonder why downloads moved.
+          // Automatic mode. The concrete `region` above is what routing uses
+          // right now; this flag tells the card to highlight 自动 and to
+          // expect a fresh measurement on the next start.
           regionAuto,
           sidebarEntry: marketState.sidebarEntry !== false,
           restart: restartAllowed(config),
@@ -7877,16 +7904,28 @@ export function mountMarketRoutes(
         }
         try {
           const body = (await readJsonBody(request)) as { region?: unknown }
-          const wanted = asRegion(body.region)
+          const wanted = asRegionChoice(body.region)
           if (wanted === null) {
-            sendJson(response, 400, { error: 'region must be "global" or "china"' })
+            sendJson(response, 400, { error: 'region must be "auto", "global", or "china"' })
             return
           }
+          if (wanted === 'auto') {
+            const adopted = await adoptAutoRegion()
+            sendJson(response, 200, {
+              ok: true,
+              region: adopted.applied ? adopted.region : region,
+              // A pin or a newer check may have won while this one was in
+              // flight. Report the mode actually in force, not this request.
+              regionAuto: adopted.applied ? true : regionAuto,
+            })
+            return
+          }
+          // A pin invalidates an automatic check still in flight.
+          regionGeneration += 1
           applyRegion(wanted)
           config.region = wanted
           marketState.region = wanted
-          // A choice made by hand is no longer the probe's choice, so the
-          // one-time explanation stops being offered.
+          // A choice made by hand leaves automatic mode.
           marketState.regionAuto = undefined
           regionAuto = false
           writeMarketState(activeProfileDir, marketState)
@@ -7895,8 +7934,11 @@ export function mountMarketRoutes(
           // it and would be meaningless against the new one.
           forgetCatalog()
           invalidateUpdates()
+          if (wanted === 'china') {
+            void warmChinaGithubRoutes().catch(() => { /* the static order remains */ })
+          }
           logEvent('info', 'region', `download region set to ${wanted}`)
-          sendJson(response, 200, { ok: true, region: wanted })
+          sendJson(response, 200, { ok: true, region: wanted, regionAuto: false })
         } catch (error) {
           sendJson(response, 500, { error: error instanceof Error ? error.message : String(error) })
         }

@@ -22,6 +22,7 @@
     "test/market-capability-flags.test.ts",
     "test/market-notice-priority.test.ts",
     "test/market-perf-guards.test.ts",
+    "test/taichi-region-probe.test.ts",
     "test/taichi-image-gateway.test.ts",
     "test/taichi-web-providers.test.ts",
     "test/video-duration-snap.test.ts",

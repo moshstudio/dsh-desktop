@@ -624,7 +624,10 @@ describe('GitHub release contract', () => {
     )
 
     for (const readme of readmes) {
-      expect(readme).toMatch(/\[[^\]]+\]\(https:\/\/(?:www\.)?dshdesktop\.com\/(?:[a-z]{2}\/)?(?:#download)?\)/)
+      // Product site is linked as HTML or Markdown; do not hardcode the retired dshdesktop.com domain.
+      expect(readme).toMatch(
+        /(?:href=["']|\]\()https:\/\/(?:www\.)?moshangwangluo\.com\/?(?:[a-z]{2}\/)?(?:#download)?["')]?/
+      )
       expect(readme).not.toContain('| Platform | Package | Download |')
       expect(readme).not.toContain('| 平台 | 安装包 | 下载 |')
       expect(readme).not.toContain('Coming soon')

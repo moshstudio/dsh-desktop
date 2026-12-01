@@ -40,15 +40,22 @@ describe('official release publication recovery', () => {
       .every(item => item.if === "inputs.mode != 'publish'")).toBe(true)
   })
 
-  it.each(['development', 'signed', 'prerelease', 'resign'])('preserves native scheduling for %s', mode => {
+  it.each(['development', 'signed', 'prerelease', 'unsigned', 'resign'])('preserves native scheduling for %s', mode => {
     for (const target of ['all', 'macos', 'windows']) {
       expect(enabled('macos', { mode, target })).toBe(target !== 'windows')
       expect(enabled('windows-x64', { mode, target })).toBe(mode !== 'resign' && target !== 'macos')
       expect(enabled('sign-windows', { mode, target }, { 'windows-x64': mode === 'resign' ? 'skipped' : 'success' }))
-        .toBe(mode !== 'development')
+        .toBe(mode !== 'development' && mode !== 'unsigned')
       expect(enabled('publish', { mode, target })).toBe(false)
+      expect(enabled('publish-unsigned', { mode, target, version: '1.2.3' }, {
+        macos: target === 'windows' ? 'skipped' : 'success',
+        'windows-x64': target === 'macos' ? 'skipped' : 'success'
+      })).toBe(mode === 'unsigned' && target === 'all')
     }
+    // Tag pushes still evaluate the formal publish gate; unsigned dispatch never runs the UKey job,
+    // so a skipped signer must keep that gate closed.
     expect(enabled('publish', { mode }, {}, 'refs/tags/v1.2.3', 'push')).toBe(true)
+    expect(enabled('publish', { mode }, { 'sign-windows': 'skipped' }, 'refs/tags/v1.2.3', 'push')).toBe(false)
     expect(enabled('publish', { mode }, { 'sign-windows': 'failure' }, 'refs/tags/v1.2.3', 'push')).toBe(false)
     expect(enabled('windows-x64', { mode }, {}, 'refs/pull/1/merge', 'pull_request')).toBe(true)
   })
@@ -64,7 +71,7 @@ describe('official release publication recovery', () => {
       { SOURCE_RUN_ID: '0' }, { VERSION: '1.2.3' }, { CHECKS: 'invalid' }, { MODE: 'unknown' }]) expect(validate(input)).toBe(1)
     expect(validate({ MODE: 'development', VERSION: '', SOURCE_RUN_ID: '' })).toBe(0)
     expect(validate({ MODE: 'development' })).toBe(1)
-    for (const mode of ['signed', 'prerelease']) {
+    for (const mode of ['signed', 'prerelease', 'unsigned']) {
       expect(validate({ MODE: mode, VERSION: '1.2.3-test.1', SOURCE_RUN_ID: '' })).toBe(0)
       expect(validate({ MODE: mode, VERSION: '', SOURCE_RUN_ID: '' })).toBe(1)
       expect(validate({ MODE: mode, SOURCE_RUN_ID: '' })).toBe(1)

@@ -4,8 +4,8 @@ import { mkdtempSync, readFileSync, writeFileSync, rmSync, existsSync } from 'no
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { DesktopService, desktopPlatform, isPrereleaseVersion, tailLog, SERVICE_URL } from '../src/main/desktop-service/service'
-import { updatePolicyUrl } from '../src/main/update/version-catalog'
+import { DesktopService, desktopPlatform, isPrereleaseVersion, tailLog } from '../src/main/desktop-service/service'
+import { crashReportUrl, updatePolicyUrl } from '../src/main/update/version-catalog'
 import { attachDiagnostics } from '../src/main/desktop-service/diagnostics'
 const roots: string[] = []
 const disposers: Array<() => void> = []
@@ -79,7 +79,7 @@ describe('desktop service', () => {
     await service.flush()
     await new DesktopService(options).flush()
     expect(request).toHaveBeenCalledTimes(1)
-    expect(request.mock.calls.at(-1)?.[0]).toBe(SERVICE_URL)
+    expect(request.mock.calls.at(-1)?.[0]).toBe(crashReportUrl())
   })
   it.each([400, 500, 200])('discards reports on HTTP %s without retrying and continues draining', async status => {
     const { service, request, options } = fixture()

@@ -4,11 +4,10 @@ import { PRODUCTION_GATEWAY_URL } from '../development-environment'
 export type { AvailableRelease }
 
 /**
- * Desktop update policy and generic feeds use the account gateway.
- * `/v1/updates/check` stays on the API router. `/crash/...` on this host is the
- * admin site, so the old crash-service path cannot be reused by changing only the host.
- * Installer metadata stays under `/updates/`, and a policy feed must match that
- * exact archive URL. Crash uploads keep their own endpoint.
+ * Desktop update policy, crash uploads, and generic feeds use the account gateway.
+ * `/v1/updates/check` and `/v1/crash` stay on the API router. Installer metadata
+ * stays under `/updates/`, and a policy feed must match that exact archive URL.
+ * Admin UI lives under `/lundan`, separate from crash ingestion.
  */
 let updateOrigin = PRODUCTION_GATEWAY_URL
 
@@ -29,6 +28,11 @@ export function setDesktopUpdateOrigin(origin: string): boolean {
 
 export function updatePolicyUrl(): string {
   return `${updateOrigin}/v1/updates/check`
+}
+
+/** Consent dialog and flush both use this URL so local gateway overrides stay consistent. */
+export function crashReportUrl(): string {
+  return `${updateOrigin}/v1/crash`
 }
 
 export function stableFeedUrl(): string {

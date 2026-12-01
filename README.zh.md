@@ -94,13 +94,13 @@ open -a "太极-dsh" --args --safe-mode
 
 当前安装包不代码签名。Windows 不校验 Authenticode，安装包完整性依赖 HTTPS 和 generic feed 的 sha512。
 
-| 平台 | 分发形式 | 状态 |
-| --- | --- | --- |
-| macOS Apple Silicon | DMG/ZIP | 支持 |
-| macOS Intel | DMG/ZIP | 支持 |
-| Windows x64 | NSIS 安装包 | 支持 |
-| Windows ARM64 | — | 当前不支持 |
-| Linux x64 | deb，本地资格验证 | 非正式发布渠道 |
+| 平台                | 分发形式          | 状态           |
+| ------------------- | ----------------- | -------------- |
+| macOS Apple Silicon | DMG/ZIP           | 支持           |
+| macOS Intel         | DMG/ZIP           | 支持           |
+| Windows x64         | NSIS 安装包       | 支持           |
+| Windows ARM64       | —                 | 当前不支持     |
+| Linux x64           | deb，本地资格验证 | 非正式发布渠道 |
 
 Harness 包含目标平台原生依赖，因此每一种安装包都在对应操作系统与架构上构建。Linux 自动更新和应用回滚当前不可用。
 

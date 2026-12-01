@@ -1,9 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { archiveFeedUrl, compareVersions, updatePolicyUrl } from '../update/version-catalog'
+import { archiveFeedUrl, compareVersions, crashReportUrl, updatePolicyUrl } from '../update/version-catalog'
 
-export const SERVICE_URL = 'https://dshdesktop.com/crash'
 export type DesktopPlatform = 'mac' | 'mac-intel' | 'windows'
 export type FailureKind = 'startup-failure' | 'harness-crash' | 'renderer-crash' | 'gpu-crash' | 'main-crash' | 'unclean-exit'
 export type UpdateDecision = { updateAvailable: false } | { updateAvailable: true; version: string; feedUrl: string }
@@ -142,7 +141,7 @@ export class DesktopService {
         try { kind = (JSON.parse(body) as { kind?: string }).kind } catch { /* A malformed report still goes through consent. */ }
         if (kind === 'unclean-exit') continue
         if (await this.options.confirmUpload(body) !== true) continue
-        await this.options.request(SERVICE_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal: AbortSignal.timeout(5000), redirect: 'error' })
+        await this.options.request(crashReportUrl(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal: AbortSignal.timeout(5000), redirect: 'error' })
       } catch { /* Best effort: failed reports are discarded. */ }
     }
   }

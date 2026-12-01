@@ -3,6 +3,7 @@ import { DEVELOPMENT_GATEWAY_URL, PRODUCTION_GATEWAY_URL } from '../src/main/dev
 import {
   archiveFeedUrl,
   compareVersions,
+  crashReportUrl,
   fetchAvailableReleases,
   parseVersionIndex,
   isTrustedMacInstallerUrl,
@@ -20,6 +21,7 @@ describe('version-catalog constants', () => {
 
   it('points update checks and feeds at the production gateway', () => {
     expect(updatePolicyUrl()).toBe(`${PRODUCTION_GATEWAY_URL}/v1/updates/check`)
+    expect(crashReportUrl()).toBe(`${PRODUCTION_GATEWAY_URL}/v1/crash`)
     expect(stableFeedUrl()).toBe(`${PRODUCTION_GATEWAY_URL}/updates/latest/`)
     expect(versionIndexUrl()).toBe(`${PRODUCTION_GATEWAY_URL}/updates/versions.json`)
     expect(archiveFeedUrl('1.2.3')).toBe(`${PRODUCTION_GATEWAY_URL}/updates/archive/1.2.3/`)
@@ -36,9 +38,11 @@ describe('version-catalog constants', () => {
   it('follows a configured https gateway and the local loopback gateway', () => {
     expect(setDesktopUpdateOrigin(' https://updates.example/desktop/ ')).toBe(true)
     expect(updatePolicyUrl()).toBe('https://updates.example/desktop/v1/updates/check')
+    expect(crashReportUrl()).toBe('https://updates.example/desktop/v1/crash')
     expect(archiveFeedUrl('1.2.3')).toBe('https://updates.example/desktop/updates/archive/1.2.3/')
     expect(setDesktopUpdateOrigin(DEVELOPMENT_GATEWAY_URL)).toBe(true)
     expect(stableFeedUrl()).toBe(`${DEVELOPMENT_GATEWAY_URL}/updates/latest/`)
+    expect(crashReportUrl()).toBe(`${DEVELOPMENT_GATEWAY_URL}/v1/crash`)
   })
 
   it('keeps the production gateway when the origin is not an acceptable update host', () => {

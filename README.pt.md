@@ -94,13 +94,13 @@ open -a "太极-dsh" --args --safe-mode
 
 Os instaladores atuais não são assinados. O Windows não verifica o Authenticode. A integridade depende de HTTPS e do sha512 do feed genérico.
 
-| Plataforma | Distribuição | Status |
-| --- | --- | --- |
-| macOS Apple Silicon | DMG/ZIP | Compatível |
-| macOS Intel | DMG/ZIP | Compatível |
-| Windows x64 | Instalador NSIS | Compatível |
-| Windows ARM64 | — | Não compatível atualmente |
-| Linux x64 | deb, qualificação local | Não é um canal oficial de publicação |
+| Plataforma          | Distribuição            | Status                               |
+| ------------------- | ----------------------- | ------------------------------------ |
+| macOS Apple Silicon | DMG/ZIP                 | Compatível                           |
+| macOS Intel         | DMG/ZIP                 | Compatível                           |
+| Windows x64         | Instalador NSIS         | Compatível                           |
+| Windows ARM64       | —                       | Não compatível atualmente            |
+| Linux x64           | deb, qualificação local | Não é um canal oficial de publicação |
 
 O Harness inclui dependências nativas, portanto cada instalador é compilado no sistema e na arquitetura correspondentes. A atualização automática e a reversão do aplicativo não estão disponíveis no Linux.
 

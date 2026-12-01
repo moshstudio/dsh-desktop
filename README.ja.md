@@ -94,13 +94,13 @@ open -a "太极-dsh" --args --safe-mode
 
 現在のインストーラーはコード署名されていません。Windows は Authenticode を検証しません。完全性は HTTPS と generic feed の sha512 に依存します。
 
-| プラットフォーム | 配布形式 | 状態 |
-| --- | --- | --- |
-| macOS Apple Silicon | DMG/ZIP | 対応 |
-| macOS Intel | DMG/ZIP | 対応 |
-| Windows x64 | NSIS インストーラー | 対応 |
-| Windows ARM64 | — | 未対応 |
-| Linux x64 | deb、ローカル資格確認 | 正式リリース対象外 |
+| プラットフォーム    | 配布形式              | 状態               |
+| ------------------- | --------------------- | ------------------ |
+| macOS Apple Silicon | DMG/ZIP               | 対応               |
+| macOS Intel         | DMG/ZIP               | 対応               |
+| Windows x64         | NSIS インストーラー   | 対応               |
+| Windows ARM64       | —                     | 未対応             |
+| Linux x64           | deb、ローカル資格確認 | 正式リリース対象外 |
 
 Harness には対象プラットフォームのネイティブ依存関係が含まれるため、各インストーラーは対応する OS とアーキテクチャ上でビルドされます。Linux では自動更新とアプリケーションのロールバックは現在使えません。
 

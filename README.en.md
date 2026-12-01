@@ -94,13 +94,13 @@ open -a "太极-dsh" --args --safe-mode
 
 Current installers are not code-signed. Windows does not verify Authenticode. Installer integrity relies on HTTPS and the sha512 in the generic update feed.
 
-| Platform | Distribution | Status |
-| --- | --- | --- |
-| macOS Apple Silicon | DMG/ZIP | Supported |
-| macOS Intel | DMG/ZIP | Supported |
-| Windows x64 | NSIS installer | Supported |
-| Windows ARM64 | — | Not currently supported |
-| Linux x64 | deb, local qualification | Not an official release channel |
+| Platform            | Distribution             | Status                          |
+| ------------------- | ------------------------ | ------------------------------- |
+| macOS Apple Silicon | DMG/ZIP                  | Supported                       |
+| macOS Intel         | DMG/ZIP                  | Supported                       |
+| Windows x64         | NSIS installer           | Supported                       |
+| Windows ARM64       | —                        | Not currently supported         |
+| Linux x64           | deb, local qualification | Not an official release channel |
 
 Harness includes target-native dependencies, so every installer is built on the matching operating system and architecture. Automatic update and application rollback are not available on Linux.
 

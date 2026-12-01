@@ -87,6 +87,14 @@ describe("Office template preview limits", () => {
     expect(officeCliTimedOut(kitTimeout(Buffer.from(hung.stderr)))).toBe(true);
     expect(
       officeCliTimedOut(
+        Object.assign(new Error("Command failed"), {
+          stdout: '{"code":"timeout","error":"LibreOffice conversion timed out."}\n',
+          stderr: "",
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      officeCliTimedOut(
         Object.assign(new Error("killed"), { killed: true, signal: "SIGTERM" }),
       ),
     ).toBe(true);

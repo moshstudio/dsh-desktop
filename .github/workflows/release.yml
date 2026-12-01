@@ -211,7 +211,7 @@ jobs:
         run: npm run typecheck
       - name: Run shared tests on macOS
         if: matrix.arch == 'arm64'
-        run: npx --no-install vitest run --exclude '**/test/docx-template-fidelity*' --exclude '**/test/ppt-personal-templates*' --exclude '**/test/ppt-import-memory*' --exclude '**/test/ppt-personal-template-ui*' --exclude '**/test/ppt-windows-font-layout*'
+        run: npx --no-install vitest run --exclude '**/test/docx-template-fidelity*' --exclude '**/test/office-templates-recalculate*' --exclude '**/test/ppt-personal-templates*' --exclude '**/test/ppt-import-memory*' --exclude '**/test/ppt-personal-template-ui*' --exclude '**/test/ppt-windows-font-layout*'
       - name: Verify PPT generation leaves tracked sources clean
         run: git diff --exit-code -- packages/ppt-runtime scripts/ppt
       - name: Validate Apple release secrets

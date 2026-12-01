@@ -52,14 +52,19 @@ export function officeCliCommand(
 }
 
 export function officeCliTimedOut(error) {
-  const stderrValue =
-    error && typeof error === "object" && "stderr" in error ? error.stderr : "";
-  const stderr = Buffer.isBuffer(stderrValue)
-    ? stderrValue.toString("utf8")
-    : typeof stderrValue === "string"
-      ? stderrValue
+  const textOf = (value) => {
+    if (Buffer.isBuffer(value)) return value.toString("utf8");
+    return typeof value === "string" ? value : "";
+  };
+  const text =
+    error && typeof error === "object"
+      ? [
+          textOf("stderr" in error ? error.stderr : ""),
+          textOf("stdout" in error ? error.stdout : ""),
+          textOf("message" in error ? error.message : ""),
+        ].join("\n")
       : "";
-  if (stderr.includes('"code":"timeout"')) return true;
+  if (text.includes('"code":"timeout"')) return true;
   return Boolean(
     error &&
     typeof error === "object" &&
